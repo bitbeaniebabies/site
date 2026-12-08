@@ -1,0 +1,452 @@
+import { Buffer } from 'buffer';
+globalThis.Buffer = Buffer;
+import { createUmi } from '@metaplex-foundation/umi-bundle-defaults';
+import { generateSigner, some, publicKey, transactionBuilder, sol, lamports } from '@metaplex-foundation/umi';
+import { walletAdapterIdentity } from '@metaplex-foundation/umi-signer-wallet-adapters';
+import { mplCandyMachine, mintV1, fetchCandyMachine } from '@metaplex-foundation/mpl-core-candy-machine';
+import { mplCore, fetchAssetV1 } from '@metaplex-foundation/mpl-core';
+import { setComputeUnitLimit, setComputeUnitPrice, addMemo, transferSol, createAccount } from '@metaplex-foundation/mpl-toolbox';
+import { Connection, PublicKey, LAMPORTS_PER_SOL } from '@solana/web3.js';
+import QRCode from 'qrcode';
+import { analyze, syncHistory } from '../lib/ledger.mjs';
+
+const RPC = 'https://api.devnet.solana.com';
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const short = (a) => a ? a.slice(0, 4) + '…' + a.slice(-4) : '';
+const solFmt = (l) => (l / LAMPORTS_PER_SOL).toLocaleString(undefined, { maximumFractionDigits: 4 });
+const ago = (t) => { if (!t) return ''; const s = Math.max(0, Date.now() / 1000 - t); return s < 60 ? 'just now' : s < 3600 ? Math.floor(s / 60) + ' min ago' : s < 86400 ? Math.floor(s / 3600) + ' h ago' : Math.floor(s / 86400) + ' d ago'; };
+const TIER_COL = { Grail: '#e4313b', Rare: '#8a4dff', Uncommon: '#1f9e72', Common: '#6f5f86' };
+const conn = new Connection(RPC, 'confirmed');
+let umi = createUmi(RPC, 'confirmed').use(mplCandyMachine()).use(mplCore());
+let cfg = {}, site = {}, wallet = null, walletName = '';
+const metaCache = new Map();
+
+const trait = (m, k) => m.attributes?.find((a) => a.trait_type === k)?.value;
+function rankOf(m) {
+  const a = (m.attributes || []).find((x) => x.trait_type === 'Rarity Rank');
+  return Number(m.x_bitbeanie?.rarity_rank || m.rank || (a && a.value)) || 0;
+}
+function rankBadge(r, total = 2010) {
+  if (!r) return '';
+  const pct = Math.max(1, Math.ceil(100 * r / total));
+  const cls = r === 1 ? 'r0' : pct <= 1 ? 'r1' : pct <= 5 ? 'r5' : pct <= 10 ? 'r10' : pct <= 25 ? 'r25' : '';
+  const lab = r === 1 ? ' · The 1 of 1' : pct <= 50 ? ` · Top ${pct}%` : '';
+  return `<div class="rank ${cls}"><b>Rank #${r.toLocaleString()}</b><span>of ${total.toLocaleString()}${lab}</span></div>`;
+}
+function oddsPct(type, v) {
+  const p = site?.odds?.[type]?.[v];
+  if (p == null) return '';
+  return ` <em>${p < 1 ? p.toFixed(1) : Math.round(p)}%</em>`;
+}
+function card(m, img, extra = '') {
+  const id = m.x_bitbeanie?.beanie_id || m.beanie;
+  const c = site.catalog?.[id] || {};
+  const tier = trait(m, 'Tier') || c.t || '';
+  const chips = ['Tag Generation', 'Tag Icon', 'Tag Condition', 'Background']
+    .map((k) => [k, trait(m, k)]).filter(([k, v]) => v && v !== 'None' && !(k === 'Tag Condition' && v === 'No Tag'))
+    .map(([k, v]) => `<span title="${esc(k)}">${esc(v)}${oddsPct(k, v)}</span>`).join('');
+  const ed = trait(m, 'Edition');
+  return `<article class="card"><div class="ph"><span class="tier" style="background:${TIER_COL[tier] || '#555'}">${esc(tier)}</span>${ed ? `<span class="ed">${esc(ed.replace(' of ', '/'))}</span>` : ''}<img src="${esc(img || m.image)}" alt="${esc(m.name)}" loading="lazy"></div>
+  <div class="body">${rankBadge(rankOf(m))}<h3>${esc(c.n || m.name)}</h3><div class="v">${esc([c.a, c.v, c.y].filter(Boolean).join(' · '))}</div>
+  <div class="chips">${chips}</div>${rankOf(m) && site.odds ? '<a class="what" href="rarity.html">What do the rank and % mean?</a>' : ''}
+  ${c.w ? `<p>${esc(c.w)}</p>` : ''}${c.src ? `<a class="srcl" href="${esc(c.src)}" target="_blank" rel="noopener">Photo and details: Beaniepedia</a>` : ''}${extra}</div></article>`;
+}
+async function meta(uri) {
+  if (!metaCache.has(uri)) metaCache.set(uri, fetch(uri).then((r) => r.json()));
+  return metaCache.get(uri);
+}
+
+/* ---------- wallet ---------- */
+function providers() {
+  const list = [];
+  const ph = window.phantom?.solana || (window.solana?.isPhantom ? window.solana : null);
+  if (ph) list.push(['Phantom', ph]);
+  if (window.solflare?.isSolflare || window.solflare) list.push(['Solflare', window.solflare]);
+  return list;
+}
+function openWalletMenu() {
+  const ps = providers();
+  const here = encodeURIComponent(location.href);
+  $('wmList').innerHTML = (ps.length ? ps.map(([n], i) => `<button class="btn big" data-i="${i}">${n}</button>`).join('') : '<p>No wallet found in this browser.</p>') +
+    `<p class="small">On a phone? Open this page inside your wallet app:</p><div class="row"><a class="btn ghost" href="https://phantom.app/ul/browse/${here}?ref=${here}">Open in Phantom</a><a class="btn ghost" href="https://solflare.com/ul/v1/browse/${here}?ref=${here}">Open in Solflare</a></div>
+    <p class="small">No wallet yet? Get <a href="https://phantom.app/download" target="_blank" rel="noopener">Phantom</a> or <a href="https://solflare.com/download" target="_blank" rel="noopener">Solflare</a>.</p>`;
+  $('wmList').querySelectorAll('button[data-i]').forEach((b) => b.onclick = () => connect(...ps[+b.dataset.i]));
+  $('walletModal').hidden = false;
+}
+async function connect(name, p) {
+  try {
+    const r = await p.connect();
+    const pk = (r && r.publicKey) || p.publicKey;
+    wallet = {
+      publicKey: new PublicKey(pk.toString()),
+      signTransaction: (t) => p.signTransaction(t),
+      signAllTransactions: (t) => p.signAllTransactions(t),
+      signMessage: async (m) => { const s = await p.signMessage(m); return s.signature || s; },
+    };
+    walletName = name;
+    umi = createUmi(RPC, 'confirmed').use(mplCandyMachine()).use(mplCore()).use(walletAdapterIdentity(wallet));
+    $('walletModal').hidden = true;
+    p.on?.('accountChanged', () => location.reload());
+    renderWallet();
+    refreshBalance();
+    renderFeed();
+  } catch (e) { setStatus('Wallet connection was cancelled.', 'warn'); }
+}
+function renderWallet() {
+  if ($('walletBtn')) $('walletBtn').textContent = wallet ? `${walletName} · ${short(wallet.publicKey.toString())}` : 'Connect wallet';
+  if (!$('mintBtn')) return;
+  $('walletBtn').textContent = wallet ? `${walletName} · ${short(wallet.publicKey.toString())}` : 'Connect wallet';
+  $('mintBtn').textContent = wallet ? 'Mint 1 Beanie · 0.1 SOL' : 'Connect wallet to mint';
+}
+async function refreshBalance() {
+  if (!wallet) return;
+  try { const b = await conn.getBalance(wallet.publicKey); $('bal').textContent = `Your devnet balance: ${solFmt(b)} SOL`; } catch {}
+}
+function setStatus(t, kind = '') { const s = $('status'); s.textContent = t; s.className = 'status ' + kind; }
+
+/* ---------- counter ---------- */
+async function refreshCounter() {
+  if (!cfg.candyMachine) return;
+  try {
+    const cm = await fetchCandyMachine(umi, publicKey(cfg.candyMachine));
+    const n = Number(cm.itemsRedeemed), tot = Number(cm.data.itemsAvailable);
+    $('minted').textContent = n.toLocaleString();
+    $('total').textContent = tot.toLocaleString();
+    $('bar').style.width = (100 * n / tot).toFixed(2) + '%';
+    if (n >= tot) { $('mintBtn').disabled = true; $('mintBtn').textContent = 'Sold out'; }
+  } catch (e) { console.warn(e); }
+}
+
+/* ---------- mint + reveal ---------- */
+async function mint() {
+  if (!wallet) return openWalletMenu();
+  if (!cfg.ready) return setStatus('The test machine is still being set up. Try again in a few minutes.', 'warn');
+  const btn = $('mintBtn'); btn.disabled = true;
+  try {
+    const bal = await conn.getBalance(wallet.publicKey);
+    if (bal < 0.11 * LAMPORTS_PER_SOL) { setStatus('You need about 0.11 devnet SOL (0.1 price + small fees). See "Get free test SOL" below.', 'warn'); return; }
+    setStatus('Approve the transaction in your wallet…');
+    const asset = generateSigner(umi);
+    const builder = transactionBuilder()
+      .add(setComputeUnitLimit(umi, { units: 400_000 }))
+      .add(mintV1(umi, {
+        candyMachine: publicKey(cfg.candyMachine), asset, collection: publicKey(cfg.collection),
+        mintArgs: { solPayment: some({ destination: publicKey(cfg.treasury) }) }, group: some('public'),
+      }));
+    const bh = await umi.rpc.getLatestBlockhash({ commitment: 'confirmed' });
+    let tx = builder.setBlockhash(bh).build(umi);
+    // Phantom asks dapps to let the wallet sign FIRST and add other signatures after.
+    tx = await umi.identity.signTransaction(tx);
+    tx = await asset.signTransaction(tx);
+    setStatus('Sending…');
+    const sig = await umi.rpc.sendTransaction(tx, { skipPreflight: false, commitment: 'confirmed' });
+    const res = await umi.rpc.confirmTransaction(sig, { strategy: { type: 'blockhash', ...bh }, commitment: 'confirmed' });
+    if (res.value.err) throw new Error('Transaction failed on chain');
+    setStatus('Minted! Unwrapping your Beanie…', 'ok');
+    await reveal(asset.publicKey.toString());
+    refreshCounter(); refreshBalance(); loadRecent();
+  } catch (e) {
+    console.error(e);
+    const msg = String(e?.message || e);
+    setStatus(/reject|cancel|denied/i.test(msg) ? 'Mint cancelled in the wallet.' : 'Mint failed: ' + msg.slice(0, 140), 'warn');
+  } finally { btn.disabled = false; }
+}
+async function reveal(assetAddr) {
+  $('reveal').hidden = false;
+  const rc = $('revealCard');
+  rc.className = '';
+  rc.innerHTML = '<div class="box3d"><b>?</b></div>';
+  $('revealTitle').textContent = 'Opening the box…'; $('revealTitle').classList.remove('in', 'hide');
+  let a = null;
+  for (let i = 0; i < 8 && !a; i++) { try { a = await fetchAssetV1(umi, publicKey(assetAddr)); } catch { await new Promise((r) => setTimeout(r, 1500)); } }
+  if (!a) { $('revealTitle').textContent = 'Minted! It will show up in your wallet shortly.'; return; }
+  await showReveal(await meta(a.uri), assetAddr);
+}
+// One smooth step: the card is built UNDER the shaking box (same size and place), the picture is decoded
+// while still covered, then the box fades away. Headline and details follow 0.3 s later.
+async function showReveal(m, assetAddr, img = m.image) {
+  const rc = $('revealCard'), title = $('revealTitle');
+  const tier = trait(m, 'Tier');
+  const link = assetAddr ? `<a class="srcl" href="https://explorer.solana.com/address/${esc(assetAddr)}?cluster=devnet" target="_blank" rel="noopener">View on Solana Explorer (devnet)</a>` : '';
+  // 1) fully download + decode the picture first, with a plain (never lazy) image
+  const pre = new Image(); pre.decoding = 'sync'; pre.src = img;
+  try { await pre.decode(); } catch { await new Promise((r) => { if (pre.complete) return r(); pre.onload = pre.onerror = r; setTimeout(r, 8000); }); }
+  // 2) build the card UNDER the box (eager image, same cached file)
+  const tmp = document.createElement('div');
+  tmp.innerHTML = card(m, img, link).replace('loading="lazy"', 'loading="eager" decoding="sync"');
+  const el = tmp.firstElementChild;
+  const pic = el.querySelector('.ph img');
+  const body = el.querySelector('.body');
+  const grow = document.createElement('div'); grow.className = 'grow';
+  const inner = document.createElement('div'); body.replaceWith(grow); inner.appendChild(body); grow.appendChild(inner);
+  const box = rc.querySelector('.box3d');
+  el.querySelector('.ph').appendChild(box);
+  rc.replaceChildren(el);
+  try { await pic.decode(); } catch {}
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  // 3) open the box: old text goes away at the same moment, only the Beanie is visible
+  title.classList.remove('in'); title.classList.add('hide');
+  rc.classList.add('open');
+  // 4) headline 0.3 s after the box has fully faded (the fade is awaited, never guessed by a timer)
+  const fade = box.animate([{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(1.08)' }], { duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 350, easing: 'ease', fill: 'forwards' });
+  await fade.finished.catch(() => {});
+  await new Promise((r) => setTimeout(r, 300));
+  title.classList.remove('hide');
+  const rk = rankOf(m); title.textContent = rk === 1 ? 'THE 1 OF 1! The rarest Beanie of all!' : tier === 'Grail' ? 'A GRAIL! Incredible pull!' : rk && rk <= 201 ? `A top ${Math.max(1, Math.ceil(100 * rk / 2010))}% pull!` : `You got ${/^[AEIOU]/.test(tier) ? 'an' : 'a'} ${tier} Beanie!`;
+  title.classList.add('in'); rc.classList.add('shown');
+  setTimeout(() => box.remove(), 300);
+}
+if (location.hash.startsWith('#revealtest=')) {
+  window.__revealTest = async () => {
+    const id = location.hash.split('=')[1];
+    const m = await fetch(`n/${id}.json`).then((r) => r.json());
+    $('reveal').hidden = false; $('revealCard').className = ''; $('revealCard').innerHTML = '<div class="box3d"><b>?</b></div>';
+    $('revealTitle').textContent = 'Opening the box…'; $('revealTitle').classList.remove('in', 'hide');
+    await new Promise((r) => setTimeout(r, 1500));
+    await showReveal(m, '', `n/${id}.webp`);
+  };
+}
+
+/* ---------- send to mint: QR + live feed ---------- */
+const feedCache = new Map();
+let feedState = null;
+async function setupSend() {
+  if (!cfg.deposit) return;
+  $('depAddr').textContent = cfg.deposit;
+  const url = `solana:${cfg.deposit}?amount=${cfg.priceSol}&label=${encodeURIComponent('bitBeanieBabies devnet')}&message=${encodeURIComponent('Mint a mystery Beanie')}`;
+  $('qr').src = await QRCode.toDataURL(url, { margin: 1, width: 360, color: { dark: '#22152f', light: '#ffffff' } });
+  $('copyBtn').onclick = async () => { try { await navigator.clipboard.writeText(cfg.deposit); $('copyBtn').textContent = 'Copied!'; } catch { $('copyBtn').textContent = 'Select and copy above'; } setTimeout(() => $('copyBtn').textContent = 'Copy address', 2000); };
+  pollFeed();
+}
+async function pollFeed() {
+  try {
+    const { txs } = await syncHistory(conn, new PublicKey(cfg.deposit), feedCache, { max: 300, concurrency: 1, delay: 350 });
+    feedState = analyze(txs, cfg.deposit, { priceLamports: Math.round(cfg.priceSol * LAMPORTS_PER_SOL), exclude: [cfg.treasury] });
+    renderFeed();
+  } catch (e) { console.warn('feed', e); }
+  setTimeout(pollFeed, 20000);
+}
+function buyerStatus(b) {
+  const parts = [];
+  if (b.minted) parts.push(`<span class="pill ok">${b.minted} minted ✓</span>`);
+  if (b.owed) parts.push(`<span class="pill busy">${b.owed} minting…</span>`);
+  if (b.needed) parts.push(`<span class="pill warn">${solFmt(b.needed)} SOL more needed for the next one</span>`);
+  return parts.join(' ');
+}
+function renderFeed() {
+  if (!feedState) return;
+  const me = wallet?.publicKey.toString();
+  const rows = feedState.payments.slice(0, 25).map((p) => {
+    const b = feedState.buyers.get(p.from);
+    return `<li class="${p.from === me ? 'me' : ''}"><div><b>${p.from === me ? 'You' : esc(short(p.from))}</b> sent <b>${solFmt(p.lamports)} SOL</b> <span class="muted">· ${ago(p.time)} · total ${solFmt(p.totalAfter)} SOL</span></div><div>${buyerStatus(b)}</div></li>`;
+  }).join('');
+  $('feed').innerHTML = rows || '<li class="muted">No payments yet. Be the first!</li>';
+  const mine = me && feedState.buyers.get(me);
+  $('myPay').innerHTML = mine ? `<b>Your wallet:</b> sent ${solFmt(mine.paid)} SOL → earned ${mine.earned} Beanie${mine.earned === 1 ? '' : 's'}. ${buyerStatus(mine)}` + (mine.mints.length ? ` <button class="btn ghost sm" id="seeMine">See my Beanies</button>` : '') : '';
+  const sm = $('seeMine'); if (sm) sm.onclick = () => reveal(mine.mints[mine.mints.length - 1].asset);
+}
+
+/* ---------- recently minted ---------- */
+const recentSeen = new Map(), assetCache = new Map();
+let recentLimit = 12;
+async function loadRecent() {
+  if (!cfg.candyMachine) return;
+  try {
+    const sigs = (await conn.getSignaturesForAddress(new PublicKey(cfg.collection), { limit: Math.min(1000, recentLimit * 2 + 10) })).filter((s) => !s.err);
+    const assets = [];
+    for (const s of sigs) {
+      if (assets.length >= recentLimit) break;
+      if (recentSeen.has(s.signature)) { const v = recentSeen.get(s.signature); if (v) assets.push({ ...v, time: s.blockTime }); continue; }
+      await new Promise((r) => setTimeout(r, 350));
+      let tx = null;
+      try { tx = await conn.getParsedTransaction(s.signature, { maxSupportedTransactionVersion: 0 }); } catch { break; }
+      if (!tx) continue;
+      recentSeen.set(s.signature, null);
+      const keys = tx.transaction.message.accountKeys;
+      const fee = keys[0].pubkey.toString();
+      if (!tx.transaction.message.instructions.some((ix) => ix.programId.toString() === 'CMAGAKJ67e9hRZgfC5SFTbZH8MgEmtqazKXjmkaJjWTJ' || ix.programId.toString() === 'CMACYFENjoBMHzapRXyo1JZkVS6EtaDDzkjMrmQLvr4J')) continue;
+      const asset = keys.find((k) => k.signer && k.pubkey.toString() !== fee && k.pubkey.toString() !== cfg.deposit);
+      if (asset) { const v = { addr: asset.pubkey.toString(), via: fee === cfg.deposit ? 'send to mint' : 'wallet mint' }; recentSeen.set(s.signature, v); assets.push({ ...v, time: s.blockTime }); }
+    }
+    if (!assets.length) { $('recent').innerHTML = '<p class="muted">Nothing minted yet. The first Beanies will appear here.</p>'; return; }
+    const cards = [];
+    for (const x of assets) {
+      try {
+        if (!assetCache.has(x.addr)) { assetCache.set(x.addr, fetchAssetV1(umi, publicKey(x.addr)).catch((e) => { assetCache.delete(x.addr); throw e; })); await new Promise((r) => setTimeout(r, 250)); }
+        const a = await assetCache.get(x.addr);
+        const m = await meta(a.uri);
+        cards.push(card(m, m.image, `<div class="minted-by">Owner ${esc(short(a.owner.toString()))} · ${esc(x.via)} · ${ago(x.time)}</div>`));
+      } catch {}
+    }
+    $('recent').innerHTML = cards.join('');
+    if ($('moreBtn')) $('moreBtn').hidden = assets.length < recentLimit || recentLimit >= 60;
+  } catch (e) { console.warn('recent', e); }
+}
+
+/* ---------- teaser ---------- */
+function renderTeaser() {
+  const T = site.teaser;
+  $('wall').innerHTML = [3, 0, 6, 5, 1, 10, 7, 4, 8].map((i) => `<div class="t"><img src="img/s${i}.webp" alt=""></div>`).join('');
+  // order chosen so no two neighbours (including the wrap-around) share a background
+  const set = [0, 1, 3, 2, 4, 5, 6, 9, 7, 10, 8, 11].map((i) => `<img src="img/s${i}.webp" alt="">`).join('');
+  const fill = () => {
+    const item = window.innerWidth < 560 ? 98 : 134; // image + margin
+    const reps = Math.ceil(window.innerWidth / (12 * item)) + 1;
+    const half = set.repeat(reps);
+    $('marq').innerHTML = half + half; // two identical halves -> seamless -50% loop
+    $('marq').style.setProperty('--dur', (reps * 40) + 's');
+  };
+  fill();
+  let rw; window.addEventListener('resize', () => { clearTimeout(rw); rw = setTimeout(fill, 200); });
+  const tiers = ['Grail', 'Rare', 'Uncommon', 'Common'];
+  $('tiers').innerHTML = tiers.map((t) => {
+    const n = site.tiers[t], pct = (100 * n / site.total);
+    return `<div class="tt"><span class="tier" style="background:${TIER_COL[t]}">${t}</span><b>${pct.toFixed(1)}%</b><span>${n.toLocaleString()} exist</span><div class="ob"><i style="width:${Math.max(pct, 2)}%;background:${TIER_COL[t]}"></i></div></div>`;
+  }).join('') + `<div class="tt one"><span class="tier" style="background:#c99a00;color:#1b0f00">1 of 1</span><b>0.05%</b><span>One Ultimate Beanie hides in the box. Nobody knows which one until it's minted.</span><div class="q">?</div></div>`;
+  $('examples').innerHTML = [0, 1, 3, 4, 7, 11].map((i) => card({ ...T[i], x_bitbeanie: { beanie_id: T[i].beanie, rarity_rank: T[i].rank } }, T[i].img)).join('');
+}
+function setupTabs() {
+  const tabs = [['tabW', 'paneW'], ['tabS', 'paneS']];
+  tabs.forEach(([t, p]) => $(t).onclick = () => tabs.forEach(([t2, p2]) => { $(t2).setAttribute('aria-selected', t2 === t); $(p2).hidden = t2 !== t; }));
+}
+
+/* ---------- wallet check page ---------- */
+async function memoTest() {
+  if (!wallet) return openWalletMenu();
+  const out = $('memoOut');
+  try {
+    out.textContent = 'Approve the test in your wallet…';
+    const bh = await umi.rpc.getLatestBlockhash({ commitment: 'confirmed' });
+    let tx = transactionBuilder().add(addMemo(umi, { memo: 'bitBeanieBabies wallet check' })).setBlockhash(bh).build(umi);
+    tx = await umi.identity.signTransaction(tx);
+    const sig = await umi.rpc.sendTransaction(tx, { skipPreflight: false, commitment: 'confirmed' });
+    out.textContent = 'Test passed. Your wallet signed a harmless note (no SOL moved except a tiny fee).';
+  } catch (e) { out.textContent = 'Test result: ' + String(e?.message || e).slice(0, 160); }
+}
+
+// extra wallet checks: each one isolates one part of the mint transaction
+async function runCheck(id, outId, build, extraSign) {
+  if (!wallet) return openWalletMenu();
+  const out = $(outId);
+  try {
+    out.textContent = 'Approve the test in your wallet…';
+    const bh = await umi.rpc.getLatestBlockhash({ commitment: 'confirmed' });
+    let tx = (await build()).setBlockhash(bh).build(umi);
+    tx = await umi.identity.signTransaction(tx);
+    for (const k of extraSign || []) tx = await k.signTransaction(tx);
+    const sig = await umi.rpc.sendTransaction(tx, { skipPreflight: false, commitment: 'confirmed' });
+    out.textContent = 'Passed. The wallet signed without a red warning.';
+    return sig;
+  } catch (e) { out.textContent = 'Result: ' + String(e?.message || e).slice(0, 160); }
+}
+function payTest() {
+  return runCheck('payTest', 'payOut', () => transactionBuilder().add(transferSol(umi, { destination: publicKey(cfg.treasury), amount: sol(0.01) })));
+}
+function signerTest() {
+  const kp = generateSigner(umi);
+  return runCheck('signerTest', 'signerOut', async () => {
+    const rent = await umi.rpc.getRent(0);
+    return transactionBuilder().add(createAccount(umi, { newAccount: kp, lamports: rent, space: 0, programId: publicKey('11111111111111111111111111111111') }));
+  }, [kp]);
+}
+async function tunedMintTest() {
+  const asset = generateSigner(umi);
+  const sig = await runCheck('tunedTest', 'tunedOut', async () => transactionBuilder()
+    .add(setComputeUnitPrice(umi, { microLamports: 1000 }))
+    .add(setComputeUnitLimit(umi, { units: 300_000 }))
+    .add(mintV1(umi, {
+      candyMachine: publicKey(cfg.candyMachine), asset, collection: publicKey(cfg.collection),
+      mintArgs: { solPayment: some({ destination: publicKey(cfg.treasury) }) }, group: some('public'),
+    })), [asset]);
+  if (sig) { $('tunedOut').textContent = 'Passed and minted! Opening your Beanie…'; await reveal(asset.publicKey.toString()); }
+}
+
+
+/* ---------- mobile: example swipe dots + swinging hang tag ---------- */
+function setupExampleSwipe() {
+  const row = $('examples'), dots = $('exDots');
+  if (!row || !dots) return;
+  const cards = [...row.children];
+  dots.innerHTML = cards.map(() => '<i></i>').join('');
+  const mark = () => {
+    const mid = row.scrollLeft + row.clientWidth / 2;
+    let best = 0, bd = 1e9;
+    cards.forEach((c, i) => { const d = Math.abs(c.offsetLeft + c.offsetWidth / 2 - mid); if (d < bd) { bd = d; best = i; } });
+    cards.forEach((c, i) => c.classList.toggle('on', i === best));
+    [...dots.children].forEach((d, i) => d.classList.toggle('on', i === best));
+  };
+  row.addEventListener('scroll', () => requestAnimationFrame(mark), { passive: true });
+  mark();
+}
+function setupHangTag() {
+  // phone: small tag in the lore (#hangtag); PC: big pixel heart in the side column (#bigtag)
+  const tags = ['hangtag', 'bigtag'].map($).filter(Boolean);
+  if (!tags.length) return;
+  const nav = document.querySelector('nav'), clip = $('navclip');
+  const live = () => tags.find((t) => t.offsetParent !== null);
+  const setNav = () => {
+    document.documentElement.style.setProperty('--navh', nav.getBoundingClientRect().height + 'px');
+    // clip position comes from the layout box (offsetLeft ignores the swing), so it never follows the swing
+    const t = live();
+    if (clip && t) { clip.hidden = false; clip.style.left = Math.round(t.parentElement.getBoundingClientRect().left + t.offsetLeft + Number(t.dataset.pinx) - 6) + 'px'; }
+    else if (clip) clip.hidden = true;
+  };
+  let lastW = innerWidth;
+  setNav(); addEventListener('load', setNav);
+  addEventListener('resize', () => { if (innerWidth !== lastW) { lastW = innerWidth; setNav(); } else document.documentElement.style.setProperty('--navh', nav.getBoundingClientRect().height + 'px'); });
+  const hook = () => tags.forEach((t) => t.parentElement.classList.toggle('hooked', Math.abs(t.parentElement.getBoundingClientRect().top - nav.getBoundingClientRect().bottom) < 1.5));
+  addEventListener('scroll', hook, { passive: true }); hook();
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  let angle = 0, vel = 0, lastY = scrollY, running = false, cur = null;
+  const step = () => {
+    // only a tag hooked onto the header clip swings; a loose tag rests still in its pose
+    if (!cur.parentElement.classList.contains('hooked')) { cur.style.transform = ''; angle = vel = 0; running = false; return; }
+    const heavy = cur && cur.id === 'bigtag';
+    vel += -(heavy ? 0.045 : 0.06) * angle; vel *= heavy ? 0.94 : 0.92;
+    const lim = heavy ? 14 : 28; angle = Math.max(-lim, Math.min(lim, angle + vel));
+    cur.style.transform = `rotate(${angle.toFixed(2)}deg)`;
+    if (Math.abs(angle) > 0.05 || Math.abs(vel) > 0.05) requestAnimationFrame(step);
+    else { cur.style.transform = ''; angle = vel = 0; running = false; }
+  };
+  addEventListener('scroll', () => {
+    const dy = scrollY - lastY; lastY = scrollY;
+    const t = live(); if (!t) return;
+    if (cur && cur !== t) cur.style.transform = '';
+    cur = t;
+    if (!t.parentElement.classList.contains('hooked')) return;
+    vel += Math.max(-3, Math.min(3, dy * (t.id === 'bigtag' ? 0.035 : 0.06)));
+    if (!running) { running = true; requestAnimationFrame(step); }
+  }, { passive: true });
+}
+
+/* ---------- rarity page ---------- */
+function renderRarity() {
+  const box = $('oddsTables'); if (!box || !site.odds) return;
+  const labels = { 'Tier': 'Tier', 'Tag Generation': 'Tag generation', 'Tag Icon': 'Tag icon', 'Tag Condition': 'Tag condition', 'Background': 'Background' };
+  box.innerHTML = Object.keys(labels).map((t) => {
+    const rows = Object.entries(site.odds[t]).filter(([v]) => !(t === 'Tag Condition' && v === 'No Tag') && v !== 'None');
+    const max = Math.max(...rows.map(([, p]) => p));
+    return `<div class="otab"><h3>${labels[t]}</h3>${rows.map(([v, p]) => `<div class="orow"><span>${esc(v)}</span><i><b style="width:${(100 * p / max).toFixed(1)}%"></b></i><em>${p < 1 ? p.toFixed(1) : p.toFixed(p < 10 ? 1 : 0)}%</em></div>`).join('')}</div>`;
+  }).join('');
+}
+
+/* ---------- boot ---------- */
+{
+  const isMint = !!$('mintBtn');
+  if ($('memoTest')) { $('memoTest').onclick = memoTest; $('payTest').onclick = payTest; $('signerTest').onclick = signerTest; $('tunedTest').onclick = tunedMintTest; }
+  if ($('walletBtn')) $('walletBtn').onclick = () => wallet ? null : openWalletMenu();
+  if (isMint) $('mintBtn').onclick = mint;
+  if ($('moreBtn')) $('moreBtn').onclick = () => { recentLimit = Math.min(recentLimit + 12, 60); $('moreBtn').disabled = true; loadRecent().finally(() => { $('moreBtn').disabled = false; }); };
+  document.querySelectorAll('[data-close]').forEach((b) => b.onclick = () => { b.closest('.modal').hidden = true; });
+  (async () => {
+    [cfg, site] = await Promise.all([fetch('config.json', { cache: 'no-store' }).then((r) => r.json()).catch(() => ({})), fetch('site.json').then((r) => r.json())]);
+    renderRarity();
+    if ($('wall')) { renderTeaser(); setupExampleSwipe(); setupHangTag(); }
+    if (!isMint) return;
+    renderWallet(); setupTabs();
+    if (!cfg.ready) setStatus('The test machine is still being set up. Check back in a few minutes.', 'warn');
+    refreshCounter(); setupSend(); setTimeout(loadRecent, 4000);
+    setInterval(refreshCounter, 30000); setInterval(loadRecent, 90000); setInterval(refreshBalance, 45000);
+  })();
+}

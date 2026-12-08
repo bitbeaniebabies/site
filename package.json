@@ -1,0 +1,25 @@
+{
+  "name": "bitbeaniebabies-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/app.js --bundle --minify --format=iife --platform=browser --target=es2020 --define:global=globalThis --outfile=docs/app.js",
+    "setup": "node scripts/setup.mjs",
+    "bot": "node scripts/bot.mjs"
+  },
+  "dependencies": {
+    "@metaplex-foundation/mpl-core": "1.10.0",
+    "@metaplex-foundation/mpl-core-candy-machine": "0.3.0",
+    "@metaplex-foundation/mpl-toolbox": "0.12.0",
+    "@metaplex-foundation/umi": "1.6.0",
+    "@metaplex-foundation/umi-bundle-defaults": "1.6.0",
+    "@solana/web3.js": "1.99.0",
+    "bs58": "6.0.0"
+  },
+  "devDependencies": {
+    "@metaplex-foundation/umi-signer-wallet-adapters": "1.6.0",
+    "buffer": "6.0.3",
+    "esbuild": "0.28.2",
+    "qrcode": "1.5.4"
+  }
+}
