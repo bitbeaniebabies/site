@@ -5,5 +5,8 @@
   "deposit": "3ggRPJR7ih7SjEHGBQr3a6JNPafDhZG5WTZBt74u1Rz9",
   "total": 2010,
   "site": "https://bitbeaniebabies.com/",
-  "ready": false
+  "ready": true,
+  "collection": "5ThPAUHQMbv5ZPpZ9faeZ9MDyi56fyLGbVmdyk96cLDE",
+  "candyMachine": "2SpEoF4sozWGSbxbLdxRigh7JKUDedppFFbQ8TNL5dGr",
+  "candyGuard": "HUbjoBTZ27YTYtxYuwxvaHj181DyCN1bRJA4RQFQ7pSp"
 }
