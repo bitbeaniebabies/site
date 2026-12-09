@@ -5,8 +5,10 @@
   "deposit": "3ggRPJR7ih7SjEHGBQr3a6JNPafDhZG5WTZBt74u1Rz9",
   "total": 2010,
   "site": "https://bitbeaniebabies.com/",
-  "ready": true,
-  "collection": "5ThPAUHQMbv5ZPpZ9faeZ9MDyi56fyLGbVmdyk96cLDE",
-  "candyMachine": "2SpEoF4sozWGSbxbLdxRigh7JKUDedppFFbQ8TNL5dGr",
-  "candyGuard": "HUbjoBTZ27YTYtxYuwxvaHj181DyCN1bRJA4RQFQ7pSp"
+  "mode": "hidden",
+  "placeholder": "https://bitbeaniebabies.com/box.json",
+  "collection": "ALpiiWKisaPFGoo6UAEcYp9M9B1svtGGLmPbfNWvU7Ai",
+  "candyMachine": "9PJYuRBqtDuzLTAgDc9jj4bSF5pGjxhGHt1YG45nRRVG",
+  "candyGuard": "DTB78uQdMWDnh4cwKiX8P5yxBwgrgfm5KAooWb1X238Z",
+  "ready": true
 }
