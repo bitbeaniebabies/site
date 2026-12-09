@@ -172,9 +172,9 @@ async function reveal(assetAddr) {
   if (!a) { $('revealTitle').textContent = 'Minted! It will show up in your wallet shortly.'; return; }
   // Hidden mint: it starts as a sealed box and the bot swaps in the real Beanie within about a minute.
   const sealed = (x) => cfg.placeholder && x.uri === cfg.placeholder;
-  for (let i = 0; i < 60 && sealed(a); i++) {
-    if (i === 4) $('revealTitle').textContent = 'Almost there, still unwrapping…';
-    await new Promise((r) => setTimeout(r, 3000));
+  for (let i = 0; i < 120 && sealed(a); i++) {
+    if (i === 8) $('revealTitle').textContent = 'Almost there, still unwrapping…';
+    await new Promise((r) => setTimeout(r, 1500));
     try { a = await fetchAssetV1(umi, publicKey(assetAddr)); } catch {}
   }
   if (sealed(a)) { $('revealTitle').textContent = 'Minted! Your Beanie is still being unwrapped. It will show in your wallet in a few minutes.'; return; }
