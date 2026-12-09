@@ -86,7 +86,9 @@ async function revealAsset(asset) {
     const n = mintNumberFromName(asset.name);
     if (!n || n > list.length) { console.log('cannot read mint number from', asset.name); return; }
     const art = list[n - 1];
-    tb = tb.add(update(umi, { asset, collection: coll, name: art.name, uri: await finalUri(art), authority: admin.signer }));
+    const uri = await finalUri(art);
+    if (/^https:\/\/turbo-gateway\.com\//.test(uri)) fastPending.set(key, uri);
+    tb = tb.add(update(umi, { asset, collection: coll, name: art.name, uri, authority: admin.signer }));
     what.push('revealed #' + n + ' ' + art.name);
   }
   if (asset.owner.toString() === cfg.deposit) {
@@ -100,8 +102,31 @@ async function revealAsset(asset) {
   }
   revealed.add(key);
 }
+// Phase 2: once arweave.net has the new upload (a few minutes), point the Beanie at the permanent
+// arweave.net link. Wallets re-read the info when the link changes, so they pick up the real picture.
+const fastPending = new Map(); // asset -> current fast uri
+let lastFinal = 0;
+async function finalizeLinks() {
+  if (cfg.network !== 'mainnet-beta' || !fastPending.size || Date.now() - lastFinal < 30_000) return;
+  lastFinal = Date.now();
+  const { finalUriFor, isFast, turboClient } = await import('./arweave.mjs');
+  turboClient(process.env.ADMIN_KEY.trim(), RPC);
+  for (const [key, uri] of [...fastPending]) {
+    try {
+      const r = await finalUriFor(uri);
+      if (!r) continue;
+      if (r.reupload) { fastPending.set(key, r.reupload); console.log('re-uploaded info for', key); continue; }
+      const asset = await fetchAssetV1(umi, publicKey(key));
+      if (!isFast(asset.uri)) { fastPending.delete(key); continue; }
+      await update(umi, { asset, collection: { publicKey: publicKey(cfg.collection) }, uri: r.final, authority: admin.signer }).sendAndConfirm(umi);
+      fastPending.delete(key);
+      console.log(new Date().toISOString(), 'final link', key, r.final);
+    } catch (e) { console.log('finalize failed', key, e.message?.slice(0, 120)); }
+  }
+}
 async function revealSweepAll() {
   const assets = await fetchAssetsByCollection(umi, publicKey(cfg.collection));
+  for (const a of assets) if (/^https:\/\/turbo-gateway\.com\//.test(a.uri)) fastPending.set(a.publicKey.toString(), a.uri);
   const todo = assets.filter((a) => isBox(a) || a.owner.toString() === cfg.deposit);
   console.log('sweep:', assets.length, 'minted,', todo.length, 'to reveal or deliver');
   for (const a of todo) { try { await revealAsset(a); } catch (e) { console.log('reveal failed', a.publicKey.toString(), e.message?.slice(0, 160)); } }
@@ -173,6 +198,7 @@ while (Date.now() < until) {
       continue;
     }
   } catch (e) { console.log('loop error', e.message?.slice(0, 200)); }
+  try { await finalizeLinks(); } catch (e) { console.log('finalize error', e.message?.slice(0, 120)); }
   try { await sweep(); } catch (e) { console.log('sweep failed', e.message?.slice(0, 160)); }
   if (hidden) await nap(3_000); else await sleep(10_000);
 }

@@ -41,10 +41,29 @@ async function upload(file, contentType, extraTags = []) {
 export async function uploadBeanie(hex) {
   const png = path.join(ASSETS, 'png', hex + '.png');
   const meta = JSON.parse(fs.readFileSync(path.join(ASSETS, 'meta', hex + '.json'), 'utf8'));
-  const img = await upload(png, 'image/png');
+  // The picture link inside the info is always the permanent arweave.net one (wallets handle it best).
+  const img = toArweave(await upload(png, 'image/png'));
   meta.image = img;
   meta.properties.files = [{ uri: img, type: 'image/png' }];
   const tmp = path.join(ASSETS, 'meta', hex + '.final.json');
   fs.writeFileSync(tmp, JSON.stringify(meta));
   return upload(tmp, 'application/json');
+}
+
+export const toArweave = (u) => u.replace(/^https:\/\/turbo-gateway\.com\//, 'https://arweave.net/');
+export const isFast = (u) => /^https:\/\/turbo-gateway\.com\//.test(u || '');
+const ok = async (u) => { try { const r = await fetch(u, { method: 'GET', redirect: 'follow' }); return r.ok; } catch { return false; } };
+// Returns the final arweave.net metadata link once arweave.net serves both the info and the picture,
+// re-uploading the info (free) if it still points at the fast gateway. null = not ready yet.
+export async function finalUriFor(fastUri) {
+  const meta = await (await fetch(fastUri)).json();
+  if (isFast(meta.image)) {
+    meta.image = toArweave(meta.image);
+    meta.properties = { ...(meta.properties || {}), files: [{ uri: meta.image, type: 'image/png' }] };
+    const tmp = path.join(ASSETS, 'meta', 'refix-' + Date.now() + '.json');
+    fs.writeFileSync(tmp, JSON.stringify(meta));
+    return { reupload: await upload(tmp, 'application/json') };
+  }
+  const json = toArweave(fastUri);
+  return (await ok(meta.image)) && (await ok(json)) ? { final: json } : null;
 }
