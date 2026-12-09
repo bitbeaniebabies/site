@@ -52,8 +52,12 @@ function card(m, img, extra = '') {
   <div class="chips">${chips}</div>${rankOf(m) && site.odds ? '<a class="what" href="rarity.html">What do the rank and % mean?</a>' : ''}
   ${c.w ? `<p>${esc(c.w)}</p>` : ''}${c.src ? `<a class="srcl" href="${esc(c.src)}" target="_blank" rel="noopener">Photo and details: Beaniepedia</a>` : ''}${extra}</div></article>`;
 }
+// Fresh Arweave uploads take a few minutes to appear on arweave.net, but Turbo's gateway has them at once.
+const fast = (u) => String(u || '').replace(/^https:\/\/arweave\.net\//, 'https://turbo-gateway.com/');
 async function meta(uri) {
-  if (!metaCache.has(uri)) metaCache.set(uri, fetch(uri).then((r) => r.json()));
+  if (!metaCache.has(uri)) metaCache.set(uri, fetch(fast(uri)).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .catch(() => fetch(uri).then((r) => r.json()))
+    .then((m) => ({ ...m, image: fast(m.image) })));
   return metaCache.get(uri);
 }
 
