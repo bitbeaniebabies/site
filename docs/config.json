@@ -7,5 +7,8 @@
   "site": "https://bitbeaniebabies.com/",
   "placeholder": "https://arweave.net/FiX3KmvtgOTLbLiFjr-O4GkswcQJmtdcdnpkYpTQguQ",
   "mode": "hidden",
-  "collection": "7HbWh5aLdAv7R6eufCBtCpuyYdqyDAsF219hwjM39g7V"
+  "collection": "7HbWh5aLdAv7R6eufCBtCpuyYdqyDAsF219hwjM39g7V",
+  "candyMachine": "6n18nf5vfKcQFfjUL72LGvNRme2ue1He3PLVaHsBf9rr",
+  "candyGuard": "9GaekAPKC1mprJxqUSXTK7cDLXMrziJRunMgasEJE9qz",
+  "ready": true
 }
