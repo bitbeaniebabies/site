@@ -1,5 +1,7 @@
 name: Mainnet test mint (admin only, before launch)
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs: { owner: { description: "wallet that gets the test Beanie (empty = treasury)", required: false } }
 permissions: { contents: read }
 jobs:
   test:
@@ -14,3 +16,4 @@ jobs:
         env:
           ADMIN_KEY: ${{ secrets.MAINNET_ADMIN_KEY }}
           RPC_URL: ${{ secrets.MAINNET_RPC_URL }}
+          TEST_OWNER: ${{ inputs.owner }}

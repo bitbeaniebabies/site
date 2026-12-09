@@ -43,7 +43,10 @@ export async function uploadBeanie(hex) {
   const meta = JSON.parse(fs.readFileSync(path.join(ASSETS, 'meta', hex + '.json'), 'utf8'));
   // The picture link inside the info is always the permanent arweave.net one (wallets handle it best).
   const img = toArweave(await upload(png, 'image/png'));
-  meta.image = img;
+  // Right after reveal arweave.net doesn't have the new picture yet, so the first info points the
+  // picture at the copy on our own site (loads at once in wallets). A few minutes later the bot
+  // switches to the permanent info with the arweave.net picture (kept below in properties.files).
+  meta.image = process.env.SITE_IMG_BASE ? process.env.SITE_IMG_BASE + hex + '.webp' : img;
   meta.properties.files = [{ uri: img, type: 'image/png' }];
   const tmp = path.join(ASSETS, 'meta', hex + '.final.json');
   fs.writeFileSync(tmp, JSON.stringify(meta));
@@ -57,8 +60,9 @@ const ok = async (u) => { try { const r = await fetch(u, { method: 'GET', redire
 // re-uploading the info (free) if it still points at the fast gateway. null = not ready yet.
 export async function finalUriFor(fastUri) {
   const meta = await (await fetch(fastUri)).json();
-  if (isFast(meta.image)) {
-    meta.image = toArweave(meta.image);
+  const perm = toArweave(meta.properties?.files?.find((f) => /png/.test(f.type || ''))?.uri || meta.image);
+  if (meta.image !== perm) {
+    meta.image = perm;
     meta.properties = { ...(meta.properties || {}), files: [{ uri: meta.image, type: 'image/png' }] };
     const tmp = path.join(ASSETS, 'meta', 'refix-' + Date.now() + '.json');
     fs.writeFileSync(tmp, JSON.stringify(meta));

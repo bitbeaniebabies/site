@@ -47,6 +47,7 @@ async function finalUri(art) {
   if (cfg.network === 'mainnet-beta') {
     const { turboClient, uploadBeanie } = await import('./arweave.mjs');
     turboClient(process.env.ADMIN_KEY.trim(), RPC);
+    process.env.SITE_IMG_BASE ||= cfg.site + 'n/';
     return uploadBeanie(art.uri.replace(/\.json$/, ''));
   }
   return cfg.site + 'n/' + art.uri;
