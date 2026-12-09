@@ -28,8 +28,12 @@ const seenSigs = new Set();
 const revealed = new Set();
 const isBox = (a) => a.uri === cfg.placeholder;
 async function finalUri(art) {
-  // devnet: metadata already sits on the site. mainnet: Arweave manifest (filled in by the upload step).
-  if (cfg.metadataBase) return cfg.metadataBase + art.uri;
+  // devnet: metadata already sits on the site. mainnet: upload this one Beanie to Arweave now (pay per mint).
+  if (cfg.network === 'mainnet-beta') {
+    const { turboClient, uploadBeanie } = await import('./arweave.mjs');
+    turboClient(process.env.ADMIN_KEY.trim(), RPC);
+    return uploadBeanie(art.uri.replace(/\.json$/, ''));
+  }
   return cfg.site + 'n/' + art.uri;
 }
 async function revealAsset(asset) {

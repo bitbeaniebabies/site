@@ -8,6 +8,7 @@
     "bot": "node scripts/bot.mjs"
   },
   "dependencies": {
+    "@ardrive/turbo-sdk": "^2.2.0",
     "@metaplex-foundation/mpl-core": "1.10.0",
     "@metaplex-foundation/mpl-core-candy-machine": "0.3.0",
     "@metaplex-foundation/mpl-toolbox": "0.12.0",
