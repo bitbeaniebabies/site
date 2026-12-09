@@ -1,0 +1,26 @@
+name: Open the mainnet mint
+on:
+  workflow_dispatch:
+    inputs:
+      launch_at:
+        description: "Leave empty to open now, or an ISO time like 2026-12-12T18:00:00Z"
+        required: false
+permissions: { contents: write }
+jobs:
+  launch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - run: npm ci --omit=dev
+      - run: node scripts/launch.mjs
+        env:
+          ADMIN_KEY: ${{ secrets.MAINNET_ADMIN_KEY }}
+          BOT_KEY: ${{ secrets.MAINNET_BOT_KEY }}
+          RPC_URL: ${{ secrets.MAINNET_RPC_URL }}
+          LAUNCH_AT: ${{ inputs.launch_at }}
+      - run: |
+          git config user.name "bitBeanieBabies"; git config user.email "noreply@bitbeaniebabies.com"
+          git add docs/config.json; git diff --cached --quiet || (git commit -m "Mint opened" && git push)

@@ -18,6 +18,21 @@ const deposit = new PublicKey(cfg.deposit);
 const priceLamports = Math.round(cfg.priceSol * LAMPORTS);
 const until = Date.now() + Number(process.env.MAX_MIN || 55) * 60_000;
 const cache = new Map();
+// Mainnet: send-to-mint payments land on the bot wallet. Keep a small float for mint fees and
+// move the rest to the treasury (Woof's wallet) every few minutes.
+const FLOAT = Number(process.env.FLOAT_SOL || 0.05) * LAMPORTS;
+let lastSweep = 0;
+async function sweep() {
+  if (cfg.network !== 'mainnet-beta' || Date.now() - lastSweep < 5 * 60_000) return;
+  lastSweep = Date.now();
+  const bal = await conn.getBalance(deposit);
+  const amount = bal - FLOAT;
+  if (amount < 0.05 * LAMPORTS) return;
+  const { transferSol } = await import('@metaplex-foundation/mpl-toolbox');
+  const { lamports } = await import('@metaplex-foundation/umi');
+  await transferSol(umi, { destination: publicKey(cfg.treasury), amount: lamports(amount) }).sendAndConfirm(umi);
+  console.log('swept', amount / LAMPORTS, 'SOL to treasury');
+}
 
 // ---- Reveal (hidden mode): swap the sealed box for the real Beanie, right after mint ----
 const hidden = cfg.mode === 'hidden';
@@ -108,6 +123,7 @@ while (Date.now() < until) {
       continue;
     }
   } catch (e) { console.log('loop error', e.message?.slice(0, 200)); }
+  try { await sweep(); } catch (e) { console.log('sweep failed', e.message?.slice(0, 160)); }
   await sleep(hidden ? 4_000 : 10_000);
 }
 console.log('bot shift over');

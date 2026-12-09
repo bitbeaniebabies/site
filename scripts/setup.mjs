@@ -6,10 +6,13 @@ import { createCollection, fetchCollection } from '@metaplex-foundation/mpl-core
 import { Connection, PublicKey, LAMPORTS_PER_SOL } from '@solana/web3.js';
 import fs from 'node:fs';
 import { makeUmi, readConfig, writeConfig, RPC, sleep } from './common.mjs';
+import { groupsFor, LOCKED_UNTIL } from './guards.mjs';
 import { PLACEHOLDER_FILE, HIDDEN_NAME, revealSeed, commitmentHash } from './reveal.mjs';
 process.on('unhandledRejection', (e) => console.log('ignored async error:', String(e?.message || e).slice(0, 120)));
 
 const SITE = 'https://bitbeaniebabies.com/';
+const NETWORK = process.env.NETWORK || 'devnet';
+const URIS = NETWORK === 'mainnet-beta' ? JSON.parse(fs.readFileSync(new URL('./mainnet-uris.json', import.meta.url), 'utf8')) : null;
 const PRICE = 0.1;
 const lines = JSON.parse(fs.readFileSync(new URL('./lines.json', import.meta.url), 'utf8'));
 const { umi, signer: admin } = makeUmi('ADMIN_KEY');
@@ -24,10 +27,11 @@ if ((cfg.mode || 'open') !== MODE) {
   for (const k of ['collection', 'candyMachine', 'candyGuard', 'ready']) delete cfg[k];
 }
 cfg.mode = MODE;
-cfg.placeholder = MODE === 'hidden' ? SITE + PLACEHOLDER_FILE : undefined;
-cfg.network = 'devnet';
+cfg.placeholder = MODE === 'hidden' ? (URIS ? URIS.box : SITE + PLACEHOLDER_FILE) : undefined;
+if (cfg.network && cfg.network !== NETWORK) { console.log(`network ${cfg.network} -> ${NETWORK}: fresh start`); for (const k of ['collection', 'candyMachine', 'candyGuard', 'ready', 'mode']) delete cfg[k]; }
+cfg.network = NETWORK;
 cfg.priceSol = PRICE;
-cfg.treasury = admin.publicKey.toString();
+cfg.treasury = process.env.TREASURY || admin.publicKey.toString(); // mainnet: Woof's own wallet
 cfg.deposit = bot.publicKey.toString();
 cfg.total = lines.length;
 cfg.site = SITE;
@@ -45,16 +49,16 @@ async function airdrop(pk, want) {
 
 console.log('admin', admin.publicKey.toString(), await balance(admin.publicKey), 'SOL');
 console.log('bot  ', bot.publicKey.toString(), await balance(bot.publicKey), 'SOL');
-if (!cfg.candyMachine) await airdrop(admin.publicKey, 1.5);
+if (!cfg.candyMachine && NETWORK === 'devnet') await airdrop(admin.publicKey, 1.5);
 const bal = await balance(admin.publicKey);
-if (bal < (MODE === 'hidden' ? 0.1 : 0.9) && !cfg.candyMachine) {
+if (bal < (MODE === 'hidden' ? 0.03 : 0.9) && !cfg.candyMachine) {
   console.log(`\nNOT ENOUGH DEVNET SOL. Send about 1.5 devnet SOL to ${admin.publicKey} (faucet.solana.com) and run again.`);
   process.exit(1);
 }
 
 if (!cfg.collection) {
   const collection = generateSigner(umi);
-  await createCollection(umi, { collection, name: 'bitBeanieBabies (devnet test)', uri: SITE + 'collection.json' }).sendAndConfirm(umi);
+  await createCollection(umi, { collection, name: URIS ? 'bitBeanieBabies' : 'bitBeanieBabies (devnet test)', uri: URIS ? URIS.collection : SITE + 'collection.json' }).sendAndConfirm(umi);
   cfg.collection = collection.publicKey.toString();
   writeConfig(cfg);
   console.log('collection', cfg.collection);
@@ -75,10 +79,7 @@ if (!cfg.candyMachine) {
       ? { hiddenSettings: some({ name: HIDDEN_NAME, uri: cfg.placeholder, hash: commitmentHash(revealSeed(cfg.network)) }) }
       : { configLineSettings: some({ prefixName: '', nameLength: maxName, prefixUri: SITE + 'n/', uriLength: maxUri, isSequential: false }) }),
     guards: {},
-    groups: [
-      { label: 'public', guards: { solPayment: some({ lamports: sol(PRICE), destination: admin.publicKey }) } },
-      { label: 'bot', guards: { thirdPartySigner: some({ signerKey: bot.publicKey }) } },
-    ],
+    groups: groupsFor(cfg, admin, bot, NETWORK === 'mainnet-beta' ? LOCKED_UNTIL : null),
   });
   await tx.sendAndConfirm(umi);
   cfg.candyMachine = candyMachine.publicKey.toString();

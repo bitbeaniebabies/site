@@ -258,22 +258,22 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 
 <section class="sec"><div class="wrap" style="max-width:640px">
   <h2>Wallet check</h2>
-  <p class="lead">A harmless test: your wallet signs a small note on devnet. No Beanie, no SOL sent anywhere, only a tiny network fee.</p>
+  <p class="lead">A harmless test: your wallet signs a small note . No Beanie, no SOL sent anywhere, only a tiny network fee.</p>
   <div class="stack" style="margin-top:24px"><button class="btn big" id="walletBtn">Connect wallet</button><button class="btn big alt" id="memoTest">Run the test</button></div>
   <p class="status" id="memoOut" role="status"></p>
   <h3 style="margin-top:30px">Test 2 · send 0.01 SOL</h3>
-  <p class="small">Sends 0.01 devnet SOL to the project wallet, the same place the 0.1 mint price goes.</p>
+  <p class="small">Sends 0.01 SOL to the project wallet, the same place the 0.1 mint price goes.</p>
   <button class="btn big alt" id="payTest">Run test 2</button><p class="status" id="payOut" role="status"></p>
   <h3 style="margin-top:30px">Test 3 · second signer</h3>
-  <p class="small">Creates an empty account that the page also signs, like the mint does for your new Beanie. Costs about 0.001 devnet SOL.</p>
+  <p class="small">Creates an empty account that the page also signs, like the mint does for your new Beanie. Costs about 0.001 SOL.</p>
   <button class="btn big alt" id="signerTest">Run test 3</button><p class="status" id="signerOut" role="status"></p>
   <h3 style="margin-top:30px">Test 4 · adjusted mint</h3>
   <p class="small">A real 0.1 SOL mint, built slightly differently (priority fee, tighter compute limit). If it goes through you get a Beanie.</p>
   <button class="btn big alt" id="tunedTest">Run test 4</button><p class="status" id="tunedOut" role="status"></p>
   <p class="small"><a href="mint.html">Back to the mint page</a></p>
 </div></section>
-<div class="modal" id="walletModal" hidden><div class="mbox" role="dialog" aria-label="Connect wallet"><h2>Connect wallet</h2><p class="small">Make sure your wallet is set to Devnet.</p><div id="wmList"></div><button class="btn alt" data-close>Close</button></div></div>
+<div class="modal" id="walletModal" hidden><div class="mbox" role="dialog" aria-label="Connect wallet"><h2>Connect wallet</h2><div id="wmList"></div><button class="btn alt" data-close>Close</button></div></div>
 <div class="modal" id="reveal" hidden><div class="mbox" role="dialog" aria-label="Your new Beanie"><h2 id="revealTitle">Opening the box…</h2><div id="revealCard"></div><button class="btn" data-close>Nice!</button></div></div>
-<script src="app.js?v=30"></script>
+<script src="app.js?v=31"></script>
 </body>
 </html>
