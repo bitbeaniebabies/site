@@ -10,7 +10,7 @@ import { Connection, PublicKey, LAMPORTS_PER_SOL } from '@solana/web3.js';
 import QRCode from 'qrcode';
 import { analyze, syncHistory } from '../lib/ledger.mjs';
 
-const RPC = 'https://api.devnet.solana.com';
+const RPC = 'https://api.mainnet-beta.solana.com';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const short = (a) => a ? a.slice(0, 4) + '…' + a.slice(-4) : '';
@@ -97,11 +97,14 @@ function renderWallet() {
   if ($('walletBtn')) $('walletBtn').textContent = wallet ? `${walletName} · ${short(wallet.publicKey.toString())}` : 'Connect wallet';
   if (!$('mintBtn')) return;
   $('walletBtn').textContent = wallet ? `${walletName} · ${short(wallet.publicKey.toString())}` : 'Connect wallet';
-  $('mintBtn').textContent = wallet ? 'Mint 1 Beanie · 0.1 SOL' : 'Connect wallet to mint';
+  $('mintBtn').textContent = !isOpen() ? 'Opening soon' : wallet ? 'Mint 1 Beanie · 0.1 SOL' : 'Connect wallet to mint';
+  $('mintBtn').disabled = !isOpen();
 }
+// Before launch the machine is locked: no minting, and the send-to-mint address stays hidden.
+function isOpen() { return cfg.network !== 'mainnet-beta' || (cfg.launched && (!cfg.launchAt || Date.now() >= Date.parse(cfg.launchAt))); }
 async function refreshBalance() {
   if (!wallet) return;
-  try { const b = await conn.getBalance(wallet.publicKey); $('bal').textContent = `Your devnet balance: ${solFmt(b)} SOL`; } catch {}
+  try { const b = await conn.getBalance(wallet.publicKey); $('bal').textContent = `Your balance: ${solFmt(b)} SOL`; } catch {}
 }
 function setStatus(t, kind = '') { const s = $('status'); s.textContent = t; s.className = 'status ' + kind; }
 
@@ -121,11 +124,11 @@ async function refreshCounter() {
 /* ---------- mint + reveal ---------- */
 async function mint() {
   if (!wallet) return openWalletMenu();
-  if (!cfg.ready) return setStatus('The test machine is still being set up. Try again in a few minutes.', 'warn');
+  if (!cfg.ready || !isOpen()) return setStatus('The mint is not open yet. Check back soon!', 'warn');
   const btn = $('mintBtn'); btn.disabled = true;
   try {
     const bal = await conn.getBalance(wallet.publicKey);
-    if (bal < 0.11 * LAMPORTS_PER_SOL) { setStatus('You need about 0.11 devnet SOL (0.1 price + small fees). See "Get free test SOL" below.', 'warn'); return; }
+    if (bal < 0.11 * LAMPORTS_PER_SOL) { setStatus('You need about 0.11 SOL in your wallet (0.1 price + small network fees).', 'warn'); return; }
     setStatus('Approve the transaction in your wallet…');
     const asset = generateSigner(umi);
     const builder = transactionBuilder()
@@ -176,7 +179,7 @@ async function reveal(assetAddr) {
 async function showReveal(m, assetAddr, img = m.image) {
   const rc = $('revealCard'), title = $('revealTitle');
   const tier = trait(m, 'Tier');
-  const link = assetAddr ? `<a class="srcl" href="https://explorer.solana.com/address/${esc(assetAddr)}?cluster=devnet" target="_blank" rel="noopener">View on Solana Explorer (devnet)</a>` : '';
+  const link = assetAddr ? `<a class="srcl" href="https://explorer.solana.com/address/${esc(assetAddr)}" target="_blank" rel="noopener">View on Solana Explorer</a>` : '';
   // 1) fully download + decode the picture first, with a plain (never lazy) image
   const pre = new Image(); pre.decoding = 'sync'; pre.src = img;
   try { await pre.decode(); } catch { await new Promise((r) => { if (pre.complete) return r(); pre.onload = pre.onerror = r; setTimeout(r, 8000); }); }
@@ -221,8 +224,9 @@ const feedCache = new Map();
 let feedState = null;
 async function setupSend() {
   if (!cfg.deposit) return;
+  if (!isOpen()) { $('depAddr').textContent = 'The address appears here when the mint opens.'; return; }
   $('depAddr').textContent = cfg.deposit;
-  const url = `solana:${cfg.deposit}?amount=${cfg.priceSol}&label=${encodeURIComponent('bitBeanieBabies devnet')}&message=${encodeURIComponent('Mint a mystery Beanie')}`;
+  const url = `solana:${cfg.deposit}?amount=${cfg.priceSol}&label=${encodeURIComponent('bitBeanieBabies')}&message=${encodeURIComponent('Mint a mystery Beanie')}`;
   $('qr').src = await QRCode.toDataURL(url, { margin: 1, width: 360, color: { dark: '#22152f', light: '#ffffff' } });
   $('copyBtn').onclick = async () => { try { await navigator.clipboard.writeText(cfg.deposit); $('copyBtn').textContent = 'Copied!'; } catch { $('copyBtn').textContent = 'Select and copy above'; } setTimeout(() => $('copyBtn').textContent = 'Copy address', 2000); };
   pollFeed();

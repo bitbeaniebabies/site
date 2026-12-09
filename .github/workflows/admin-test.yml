@@ -1,14 +1,16 @@
-name: End-to-end devnet test
+name: Mainnet test mint (admin only, before launch)
 on: workflow_dispatch
 permissions: { contents: read }
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 20, cache: npm }
       - run: npm ci --omit=dev
-      - run: node scripts/test.mjs
-        env: { ADMIN_KEY: "${{ secrets.ADMIN_KEY }}" }
+      - run: node scripts/admin-test-mint.mjs
+        env:
+          ADMIN_KEY: ${{ secrets.MAINNET_ADMIN_KEY }}
+          RPC_URL: ${{ secrets.MAINNET_RPC_URL }}
