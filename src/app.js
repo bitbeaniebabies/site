@@ -143,7 +143,7 @@ async function mint() {
     const sig = await umi.rpc.sendTransaction(tx, { skipPreflight: false, commitment: 'confirmed' });
     const res = await umi.rpc.confirmTransaction(sig, { strategy: { type: 'blockhash', ...bh }, commitment: 'confirmed' });
     if (res.value.err) throw new Error('Transaction failed on chain');
-    setStatus('Minted! Unwrapping your Beanie…', 'ok');
+    setStatus('Minted! Unwrapping your Beanie. This takes about 5 to 10 seconds.', 'ok');
     await reveal(asset.publicKey.toString());
     refreshCounter(); refreshBalance(); loadRecent();
   } catch (e) {
@@ -157,14 +157,14 @@ async function reveal(assetAddr) {
   const rc = $('revealCard');
   rc.className = '';
   rc.innerHTML = '<div class="box3d"><b>?</b></div>';
-  $('revealTitle').textContent = 'Opening the box…'; $('revealTitle').classList.remove('in', 'hide');
+  $('revealTitle').textContent = cfg.placeholder ? 'Opening the box… (about 5 to 10 seconds)' : 'Opening the box…'; $('revealTitle').classList.remove('in', 'hide');
   let a = null;
   for (let i = 0; i < 8 && !a; i++) { try { a = await fetchAssetV1(umi, publicKey(assetAddr)); } catch { await new Promise((r) => setTimeout(r, 1500)); } }
   if (!a) { $('revealTitle').textContent = 'Minted! It will show up in your wallet shortly.'; return; }
   // Hidden mint: it starts as a sealed box and the bot swaps in the real Beanie within about a minute.
   const sealed = (x) => cfg.placeholder && x.uri === cfg.placeholder;
   for (let i = 0; i < 60 && sealed(a); i++) {
-    if (i === 3) $('revealTitle').textContent = 'Unwrapping your Beanie… (usually under a minute)';
+    if (i === 4) $('revealTitle').textContent = 'Almost there, still unwrapping…';
     await new Promise((r) => setTimeout(r, 3000));
     try { a = await fetchAssetV1(umi, publicKey(assetAddr)); } catch {}
   }
