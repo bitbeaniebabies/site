@@ -6,6 +6,7 @@ import { createCollection, fetchCollection } from '@metaplex-foundation/mpl-core
 import { Connection, PublicKey, LAMPORTS_PER_SOL } from '@solana/web3.js';
 import fs from 'node:fs';
 import { makeUmi, readConfig, writeConfig, RPC, sleep } from './common.mjs';
+import { PLACEHOLDER_FILE, HIDDEN_NAME, revealSeed, commitmentHash } from './reveal.mjs';
 process.on('unhandledRejection', (e) => console.log('ignored async error:', String(e?.message || e).slice(0, 120)));
 
 const SITE = 'https://bitbeaniebabies.com/';
@@ -15,6 +16,15 @@ const { umi, signer: admin } = makeUmi('ADMIN_KEY');
 const { signer: bot } = makeUmi('BOT_KEY');
 const conn = new Connection(RPC, 'confirmed');
 const cfg = readConfig();
+// MODE=hidden: every mint is a sealed box (hidden settings); the bot reveals it right after.
+// Switching mode starts a fresh collection + Candy Machine.
+const MODE = process.env.MODE || cfg.mode || 'open';
+if ((cfg.mode || 'open') !== MODE) {
+  console.log(`mode ${cfg.mode || 'open'} -> ${MODE}: starting a fresh collection and Candy Machine`);
+  for (const k of ['collection', 'candyMachine', 'candyGuard', 'ready']) delete cfg[k];
+}
+cfg.mode = MODE;
+cfg.placeholder = MODE === 'hidden' ? SITE + PLACEHOLDER_FILE : undefined;
 cfg.network = 'devnet';
 cfg.priceSol = PRICE;
 cfg.treasury = admin.publicKey.toString();
@@ -37,7 +47,7 @@ console.log('admin', admin.publicKey.toString(), await balance(admin.publicKey),
 console.log('bot  ', bot.publicKey.toString(), await balance(bot.publicKey), 'SOL');
 if (!cfg.candyMachine) await airdrop(admin.publicKey, 1.5);
 const bal = await balance(admin.publicKey);
-if (bal < 0.9 && !cfg.candyMachine) {
+if (bal < (MODE === 'hidden' ? 0.1 : 0.9) && !cfg.candyMachine) {
   console.log(`\nNOT ENOUGH DEVNET SOL. Send about 1.5 devnet SOL to ${admin.publicKey} (faucet.solana.com) and run again.`);
   process.exit(1);
 }
@@ -61,7 +71,9 @@ if (!cfg.candyMachine) {
     itemsAvailable: lines.length,
     authority: umi.identity.publicKey,
     isMutable: true,
-    configLineSettings: some({ prefixName: '', nameLength: maxName, prefixUri: SITE + 'n/', uriLength: maxUri, isSequential: false }),
+    ...(MODE === 'hidden'
+      ? { hiddenSettings: some({ name: HIDDEN_NAME, uri: cfg.placeholder, hash: commitmentHash(revealSeed(cfg.network)) }) }
+      : { configLineSettings: some({ prefixName: '', nameLength: maxName, prefixUri: SITE + 'n/', uriLength: maxUri, isSequential: false }) }),
     guards: {},
     groups: [
       { label: 'public', guards: { solPayment: some({ lamports: sol(PRICE), destination: admin.publicKey }) } },
@@ -77,6 +89,12 @@ if (!cfg.candyMachine) {
 let cm = await fetchCandyMachine(umi, publicKey(cfg.candyMachine));
 cfg.candyGuard = cm.mintAuthority.toString();
 writeConfig(cfg);
+if (MODE === 'hidden') {
+  cfg.ready = true;
+  writeConfig(cfg);
+  console.log(JSON.stringify(cfg, null, 2));
+  process.exit(0);
+}
 console.log('items loaded', cm.itemsLoaded, '/', lines.length);
 const BATCH = 16;
 const loadedSet = new Set(cm.items.map((it) => it.index));

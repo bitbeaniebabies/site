@@ -161,6 +161,14 @@ async function reveal(assetAddr) {
   let a = null;
   for (let i = 0; i < 8 && !a; i++) { try { a = await fetchAssetV1(umi, publicKey(assetAddr)); } catch { await new Promise((r) => setTimeout(r, 1500)); } }
   if (!a) { $('revealTitle').textContent = 'Minted! It will show up in your wallet shortly.'; return; }
+  // Hidden mint: it starts as a sealed box and the bot swaps in the real Beanie within about a minute.
+  const sealed = (x) => cfg.placeholder && x.uri === cfg.placeholder;
+  for (let i = 0; i < 60 && sealed(a); i++) {
+    if (i === 3) $('revealTitle').textContent = 'Unwrapping your Beanie… (usually under a minute)';
+    await new Promise((r) => setTimeout(r, 3000));
+    try { a = await fetchAssetV1(umi, publicKey(assetAddr)); } catch {}
+  }
+  if (sealed(a)) { $('revealTitle').textContent = 'Minted! Your Beanie is still being unwrapped. It will show in your wallet in a few minutes.'; return; }
   await showReveal(await meta(a.uri), assetAddr);
 }
 // One smooth step: the card is built UNDER the shaking box (same size and place), the picture is decoded
@@ -275,6 +283,7 @@ async function loadRecent() {
       try {
         if (!assetCache.has(x.addr)) { assetCache.set(x.addr, fetchAssetV1(umi, publicKey(x.addr)).catch((e) => { assetCache.delete(x.addr); throw e; })); await new Promise((r) => setTimeout(r, 250)); }
         const a = await assetCache.get(x.addr);
+        if (cfg.placeholder && a.uri === cfg.placeholder) assetCache.delete(x.addr); // still sealed: look again next time
         const m = await meta(a.uri);
         cards.push(card(m, m.image, `<div class="minted-by">Owner ${esc(short(a.owner.toString()))} · ${esc(x.via)} · ${ago(x.time)}</div>`));
       } catch {}

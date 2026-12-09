@@ -6,6 +6,8 @@ import { setComputeUnitLimit, addMemo } from '@metaplex-foundation/mpl-toolbox';
 import { Connection, PublicKey } from '@solana/web3.js';
 import { makeUmi, readConfig, RPC, sleep } from './common.mjs';
 import { analyze, syncHistory, MEMO_PREFIX, LAMPORTS } from '../lib/ledger.mjs';
+import { update, fetchAssetV1, fetchAssetsByCollection } from '@metaplex-foundation/mpl-core';
+import { revealList, revealSeed, mintNumberFromName } from './reveal.mjs';
 
 const cfg = readConfig();
 if (!cfg.ready) { console.log('Candy Machine not set up yet'); process.exit(0); }
@@ -16,6 +18,53 @@ const deposit = new PublicKey(cfg.deposit);
 const priceLamports = Math.round(cfg.priceSol * LAMPORTS);
 const until = Date.now() + Number(process.env.MAX_MIN || 55) * 60_000;
 const cache = new Map();
+
+// ---- Reveal (hidden mode): swap the sealed box for the real Beanie, right after mint ----
+const hidden = cfg.mode === 'hidden';
+const admin = hidden ? makeUmi('ADMIN_KEY') : null;
+const list = hidden ? revealList(revealSeed(cfg.network)) : null;
+const collectionPk = new PublicKey(cfg.collection);
+const seenSigs = new Set();
+const revealed = new Set();
+const isBox = (a) => a.uri === cfg.placeholder;
+async function finalUri(art) {
+  // devnet: metadata already sits on the site. mainnet: Arweave manifest (filled in by the upload step).
+  if (cfg.metadataBase) return cfg.metadataBase + art.uri;
+  return cfg.site + 'n/' + art.uri;
+}
+async function revealAsset(asset) {
+  const key = asset.publicKey.toString();
+  if (revealed.has(key) || !isBox(asset)) { revealed.add(key); return; }
+  const n = mintNumberFromName(asset.name);
+  if (!n || n > list.length) { console.log('cannot read mint number from', asset.name); return; }
+  const art = list[n - 1];
+  await update(admin.umi, { asset, collection: { publicKey: publicKey(cfg.collection) }, name: art.name, uri: await finalUri(art) })
+    .sendAndConfirm(admin.umi, { confirm: { commitment: 'confirmed' } });
+  revealed.add(key);
+  console.log(new Date().toISOString(), 'revealed', n, key, art.name);
+}
+async function revealSweepAll() {
+  const assets = await fetchAssetsByCollection(umi, publicKey(cfg.collection));
+  const boxes = assets.filter(isBox);
+  console.log('sweep:', assets.length, 'minted,', boxes.length, 'sealed');
+  for (const a of boxes) { try { await revealAsset(a); } catch (e) { console.log('reveal failed', a.publicKey.toString(), e.message?.slice(0, 160)); } }
+}
+async function revealNew() {
+  // New mints touch the collection account: look at its recent transactions only.
+  const sigs = await conn.getSignaturesForAddress(collectionPk, { limit: 100 }, 'confirmed');
+  const fresh = sigs.filter((s) => !s.err && !seenSigs.has(s.signature)).reverse();
+  for (const s of fresh) {
+    const tx = await conn.getParsedTransaction(s.signature, { maxSupportedTransactionVersion: 0, commitment: 'confirmed' });
+    if (!tx) continue; // try again next round
+    const keys = tx.transaction.message.accountKeys;
+    const payer = keys[0].pubkey.toString();
+    let ok = true;
+    for (const k of keys.filter((k) => k.signer && k.pubkey.toString() !== payer && k.pubkey.toString() !== cfg.deposit)) {
+      try { await revealAsset(await fetchAssetV1(umi, k.pubkey.toString())); } catch (e) { if (!/not found|AccountNotFound|Invalid/i.test(e.message || '')) { ok = false; console.log('reveal error', e.message?.slice(0, 160)); } }
+    }
+    if (ok) seenSigs.add(s.signature);
+  }
+}
 
 async function mintFor(buyer) {
   const asset = generateSigner(umi);
@@ -34,8 +83,10 @@ async function mintFor(buyer) {
   console.log(new Date().toISOString(), 'minted', asset.publicKey.toString(), 'to', buyer);
 }
 
-console.log('watching', cfg.deposit, 'until', new Date(until).toISOString());
+console.log('watching', cfg.deposit, 'until', new Date(until).toISOString(), hidden ? '(hidden mode: reveals on)' : '');
+if (hidden) { try { await revealSweepAll(); } catch (e) { console.log('sweep failed', e.message?.slice(0, 160)); } }
 while (Date.now() < until) {
+  if (hidden) { try { await revealNew(); } catch (e) { console.log('reveal loop error', e.message?.slice(0, 160)); } }
   try {
     const { txs, complete } = await syncHistory(conn, deposit, cache, { max: 100000 });
     if (!complete) { console.log('history incomplete, waiting'); await sleep(8000); continue; }
@@ -53,6 +104,6 @@ while (Date.now() < until) {
       continue;
     }
   } catch (e) { console.log('loop error', e.message?.slice(0, 200)); }
-  await sleep(10_000);
+  await sleep(hidden ? 4_000 : 10_000);
 }
 console.log('bot shift over');

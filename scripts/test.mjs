@@ -23,18 +23,33 @@ await transactionBuilder().add(setComputeUnitLimit(buyerUmi, { units: 800_000 })
   .add(mintV1(buyerUmi, { candyMachine: publicKey(cfg.candyMachine), asset, collection: publicKey(cfg.collection),
     mintArgs: { solPayment: some({ destination: publicKey(cfg.treasury) }) }, group: some('public') }))
   .sendAndConfirm(buyerUmi, { confirm: { commitment: 'confirmed' } });
-const a = await fetchAssetV1(buyerUmi, asset.publicKey);
+let a = await fetchAssetV1(buyerUmi, asset.publicKey);
 console.log('WALLET MINT OK', a.name, a.uri, 'owner', a.owner.toString());
+async function waitReveal(pk) {
+  let x = await fetchAssetV1(buyerUmi, pk);
+  const t0 = Date.now();
+  while (cfg.placeholder && x.uri === cfg.placeholder && Date.now() - t0 < 240_000) { await sleep(3000); x = await fetchAssetV1(buyerUmi, pk); }
+  const ok = !cfg.placeholder || x.uri !== cfg.placeholder;
+  console.log(ok ? `REVEAL OK after ${Math.round((Date.now() - t0) / 1000)} s:` : 'REVEAL NOT DONE', x.name, x.uri);
+  return x;
+}
+if (cfg.mode === 'hidden') a = await waitReveal(asset.publicKey);
 const meta = await (await fetch(a.uri)).json();
 console.log('metadata', meta.name, meta.image);
 // 2) send-to-mint payment: 0.15 SOL -> expect 1 Beanie from the bot, 0.05 more needed
 await transferSol(buyerUmi, { destination: publicKey(cfg.deposit), amount: sol(0.15) }).sendAndConfirm(buyerUmi);
 console.log('sent 0.15 SOL to', cfg.deposit, '- waiting for the bot');
+const start = Number((await fetchCandyMachine(buyerUmi, publicKey(cfg.candyMachine))).itemsRedeemed);
 for (let i = 0; i < 30; i++) {
   await sleep(10_000);
   const cm = await fetchCandyMachine(buyerUmi, publicKey(cfg.candyMachine));
-  const owned = cm.items.filter((x) => x.minted).length;
+  const owned = (cm.items || []).filter((x) => x.minted).length;
   console.log('cm minted so far', Number(cm.itemsRedeemed), owned);
-  if (Number(cm.itemsRedeemed) >= 2) { console.log('BOT MINT OK'); break; }
+  if (Number(cm.itemsRedeemed) > start) { console.log('BOT MINT OK'); break; }
+}
+if (cfg.mode === 'hidden') {
+  const { fetchAssetsByOwner } = await import('@metaplex-foundation/mpl-core');
+  await sleep(5000);
+  for (const x of await fetchAssetsByOwner(buyerUmi, buyer.publicKey)) if (x.publicKey.toString() !== asset.publicKey.toString()) await waitReveal(x.publicKey);
 }
 console.log('buyer balance left', await bal(buyerUmi, buyer.publicKey));

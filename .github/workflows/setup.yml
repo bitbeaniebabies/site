@@ -1,5 +1,10 @@
 name: Setup devnet Candy Machine
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "open = instant reveal from loaded list, hidden = sealed box + bot reveal"
+        default: hidden
 permissions:
   contents: write
   actions: write
@@ -17,6 +22,9 @@ jobs:
         env:
           ADMIN_KEY: ${{ secrets.ADMIN_KEY }}
           BOT_KEY: ${{ secrets.BOT_KEY }}
+          REVEAL_SEED: ${{ secrets.REVEAL_SEED }}
+          RPC_URL: ${{ secrets.RPC_URL }}
+          MODE: ${{ inputs.mode }}
       - name: Save config
         if: always()
         run: |
