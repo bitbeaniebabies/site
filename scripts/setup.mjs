@@ -28,7 +28,7 @@ if ((cfg.mode || 'open') !== MODE) {
 }
 cfg.mode = MODE;
 cfg.placeholder = MODE === 'hidden' ? (URIS ? URIS.box : SITE + PLACEHOLDER_FILE) : undefined;
-if (cfg.network && cfg.network !== NETWORK) { console.log(`network ${cfg.network} -> ${NETWORK}: fresh start`); for (const k of ['collection', 'candyMachine', 'candyGuard', 'ready', 'mode']) delete cfg[k]; }
+if (cfg.network && cfg.network !== NETWORK) { console.log(`network ${cfg.network} -> ${NETWORK}: fresh start`); for (const k of ['collection', 'candyMachine', 'candyGuard', 'ready', 'launched', 'launchAt']) delete cfg[k]; }
 cfg.network = NETWORK;
 cfg.priceSol = PRICE;
 cfg.treasury = process.env.TREASURY || admin.publicKey.toString(); // mainnet: Woof's own wallet

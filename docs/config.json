@@ -9,5 +9,6 @@
   "collection": "DT81BaJrd2MqqzGr7C1ArKjYEoPw45q2qXZy8RfyZDyn",
   "candyMachine": "6Fg3QGcPKQU8wn3Q2FdTnxGHb8vundomSnv5JGEQ2M4J",
   "candyGuard": "5p1a8LHH9QJG8j8X3EMDhFLwVyS9xq6ZDGudRYjwntpp",
-  "ready": true
+  "ready": true,
+  "mode": "hidden"
 }
