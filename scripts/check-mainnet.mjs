@@ -14,4 +14,13 @@ for (const [k, addr] of Object.entries(want)) {
 const seed = (process.env.REVEAL_SEED || '').trim();
 console.log('REVEAL_SEED', /^[0-9a-f]{64}$/.test(seed) ? 'OK' : 'WRONG or missing (length ' + seed.length + ')'); if (!/^[0-9a-f]{64}$/.test(seed)) bad++;
 console.log('treasury balance', (await conn.getBalance(new PublicKey('ApXzNroPRuKvAqZnkWuGHnxELX1sRojTjP6xoTLwW9Ub'))) / 1e9, 'SOL');
+try {
+  const { TurboFactory } = await import('@ardrive/turbo-sdk');
+  const t = TurboFactory.authenticated({ privateKey: process.env.MAINNET_ADMIN_KEY.trim(), token: 'solana', gatewayUrl: process.env.MAINNET_RPC_URL });
+  const { winc } = await t.getBalance();
+  const [c] = await t.getUploadCosts({ bytes: [240_000] });
+  console.log('storage credit covers about', Math.floor(Number(winc) / Number(c.winc)), 'Beanie images (', winc, 'winc, one image', c.winc, ')');
+  const [w] = await t.getWincForToken({ tokenAmount: 10_000_000 }).then((x) => [x]);
+  console.log('0.01 SOL buys about', Math.floor(Number(w.winc) / Number(c.winc)), 'images');
+} catch (e) { console.log('storage check failed', e.message?.slice(0, 120)); }
 process.exit(bad ? 1 : 0);
