@@ -1,7 +1,7 @@
 // One-time devnet setup: collection + Core Candy Machine + guards + 2,010 config lines.
 // Safe to re-run: it continues where it stopped.
 import { generateSigner, some, sol, publicKey, transactionBuilder } from '@metaplex-foundation/umi';
-import { create, addConfigLines, fetchCandyMachine, fetchCandyGuard } from '@metaplex-foundation/mpl-core-candy-machine';
+import { create, addConfigLines, fetchCandyMachine, fetchCandyGuard, deleteCandyMachine, deleteCandyGuard } from '@metaplex-foundation/mpl-core-candy-machine';
 import { createCollection, fetchCollection } from '@metaplex-foundation/mpl-core';
 import { Connection, PublicKey, LAMPORTS_PER_SOL } from '@solana/web3.js';
 import fs from 'node:fs';
@@ -22,6 +22,14 @@ const cfg = readConfig();
 // MODE=hidden: every mint is a sealed box (hidden settings); the bot reveals it right after.
 // Switching mode starts a fresh collection + Candy Machine.
 const MODE = process.env.MODE || cfg.mode || 'open';
+// FRESH=1: close the old machine (its deposit comes back) and start a new collection + machine.
+if (process.env.FRESH === '1' && cfg.candyMachine) {
+  const { umi: u } = makeUmi('ADMIN_KEY');
+  for (const [fn, k, name] of [[deleteCandyMachine, 'candyMachine', 'machine'], [deleteCandyGuard, 'candyGuard', 'guard']]) {
+    try { await fn(u, { [k]: publicKey(cfg[k]) }).sendAndConfirm(u); console.log('closed old', name, cfg[k]); } catch (e) { console.log('could not close old', name, e.message?.slice(0, 120)); }
+  }
+  for (const k of ['collection', 'candyMachine', 'candyGuard', 'ready', 'launched', 'launchAt']) delete cfg[k];
+}
 if ((cfg.mode || 'open') !== MODE) {
   console.log(`mode ${cfg.mode || 'open'} -> ${MODE}: starting a fresh collection and Candy Machine`);
   for (const k of ['collection', 'candyMachine', 'candyGuard', 'ready']) delete cfg[k];
@@ -76,7 +84,7 @@ if (!cfg.candyMachine) {
     authority: umi.identity.publicKey,
     isMutable: true,
     ...(MODE === 'hidden'
-      ? { hiddenSettings: some({ name: HIDDEN_NAME, uri: cfg.placeholder, hash: commitmentHash(revealSeed(cfg.network)) }) }
+      ? { hiddenSettings: some({ name: HIDDEN_NAME, uri: cfg.placeholder, hash: commitmentHash(revealSeed(cfg.network, candyMachine.publicKey.toString())) }) }
       : { configLineSettings: some({ prefixName: '', nameLength: maxName, prefixUri: SITE + 'n/', uriLength: maxUri, isSequential: false }) }),
     guards: {},
     groups: groupsFor(cfg, admin, bot, NETWORK === 'mainnet-beta' ? LOCKED_UNTIL : null),

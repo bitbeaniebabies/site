@@ -5,6 +5,9 @@ on:
       mode:
         description: "open = instant reveal from loaded list, hidden = sealed box + bot reveal"
         default: hidden
+      fresh:
+        description: "1 = close the old machine and start a fresh collection + machine"
+        default: "0"
 permissions:
   contents: write
   actions: write
@@ -27,6 +30,7 @@ jobs:
           NETWORK: mainnet-beta
           TREASURY: ApXzNroPRuKvAqZnkWuGHnxELX1sRojTjP6xoTLwW9Ub
           MODE: ${{ inputs.mode }}
+          FRESH: ${{ inputs.fresh }}
       - name: Save config
         if: always()
         run: |

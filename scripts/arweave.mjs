@@ -4,7 +4,9 @@ import { TurboFactory } from '@ardrive/turbo-sdk';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const GATEWAY = 'https://arweave.net/';
+// turbo-gateway.com serves new uploads at once (arweave.net only after a few minutes, and wallets
+// that look too early keep the old picture). Same permanent Arweave data, any gateway can serve it.
+const GATEWAY = 'https://turbo-gateway.com/';
 const ASSETS = process.env.ASSETS_DIR || path.resolve('assets'); // decrypted pack: png/<hex>.png, meta/<hex>.json
 const TOPUP_LAMPORTS = Number(process.env.TOPUP_LAMPORTS || 10_000_000); // 0.01 SOL per top-up
 const MAX_TOPUPS = Number(process.env.MAX_TOPUPS || 10); // per bot shift, safety cap

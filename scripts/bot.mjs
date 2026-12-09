@@ -37,7 +37,7 @@ async function sweep() {
 // ---- Reveal (hidden mode): swap the sealed box for the real Beanie, right after mint ----
 const hidden = cfg.mode === 'hidden';
 const admin = hidden ? makeUmi('ADMIN_KEY') : null;
-const list = hidden ? revealList(revealSeed(cfg.network)) : null;
+const list = hidden ? revealList(revealSeed(cfg.network, cfg.candyMachine)) : null;
 const collectionPk = new PublicKey(cfg.collection);
 const seenSigs = new Set();
 const revealed = new Set();

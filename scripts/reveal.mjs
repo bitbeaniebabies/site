@@ -10,11 +10,12 @@ export const PLACEHOLDER_FILE = 'box.json';
 export const HIDDEN_NAME = 'bitBeanie #$ID+1$';
 export const lines = JSON.parse(fs.readFileSync(new URL('./lines.json', import.meta.url), 'utf8'));
 
-export function revealSeed(network) {
-  const s = process.env.REVEAL_SEED;
-  if (s && s.trim()) return s.trim();
-  if (network === 'devnet') return 'devnet-public-test-seed'; // devnet only: nothing to protect
-  throw new Error('Missing secret REVEAL_SEED');
+// The order is tied to one machine: a fresh machine gets a fresh, different order.
+export function revealSeed(network, candyMachine) {
+  let s = process.env.REVEAL_SEED?.trim();
+  if (!s && network === 'devnet') s = 'devnet-public-test-seed'; // devnet only: nothing to protect
+  if (!s) throw new Error('Missing secret REVEAL_SEED');
+  return network === 'mainnet-beta' ? `${s}:${candyMachine}` : s;
 }
 
 // Deterministic Fisher-Yates driven by SHA-256(seed:counter).
