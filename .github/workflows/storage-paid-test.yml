@@ -1,0 +1,25 @@
+name: Mainnet paid storage test (one Beanie)
+on: workflow_dispatch
+permissions: { contents: read }
+jobs:
+  storage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { ref: assets, path: enc, lfs: false }
+      - name: Unlock the encrypted pack
+        env: { SEED: "${{ secrets.REVEAL_SEED }}" }
+        run: |
+          cat enc/beanies.tar.enc.part* > beanies.tar.enc
+          (cd enc && sed 's#  beanies.tar.enc#  ../beanies.tar.enc#' beanies.sha256 | sha256sum -c -)
+          mkdir -p assets && openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:SEED -in beanies.tar.enc | tar -xf - -C assets
+          rm -rf enc beanies.tar.enc
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - run: npm ci --omit=dev
+      - run: node scripts/storage-paid-test.mjs
+        env:
+          ADMIN_KEY: ${{ secrets.MAINNET_ADMIN_KEY }}
+          RPC_URL: ${{ secrets.MAINNET_RPC_URL }}
