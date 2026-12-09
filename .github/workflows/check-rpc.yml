@@ -4,7 +4,7 @@ permissions: { contents: read }
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - name: Ask the private connection which network it is on (prints no key)
         env: { URL: "${{ secrets.MAINNET_RPC_URL }}" }
@@ -13,3 +13,14 @@ jobs:
           G=$(curl -s -X POST "$URL" -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"getGenesisHash"}' | sed -n 's/.*"result":"\([^"]*\)".*/\1/p')
           echo "genesis: $G"
           test "$G" = "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d" && echo "OK: mainnet" || { echo "NOT mainnet or no answer"; exit 1; }
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - run: npm ci --omit=dev
+      - name: Check mainnet keys and seed (prints only public addresses)
+        run: node scripts/check-mainnet.mjs
+        env:
+          MAINNET_RPC_URL: ${{ secrets.MAINNET_RPC_URL }}
+          MAINNET_ADMIN_KEY: ${{ secrets.MAINNET_ADMIN_KEY }}
+          MAINNET_BOT_KEY: ${{ secrets.MAINNET_BOT_KEY }}
+          REVEAL_SEED: ${{ secrets.REVEAL_SEED }}
