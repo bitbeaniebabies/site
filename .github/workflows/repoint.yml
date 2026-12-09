@@ -1,0 +1,21 @@
+name: Re-point NFT metadata gateway
+on:
+  workflow_dispatch:
+    inputs:
+      assets: { description: "asset addresses", required: true }
+      gateway: { description: "gateway base", default: "https://turbo-gateway.com/" }
+permissions: { contents: read }
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - run: npm ci --omit=dev
+      - run: node scripts/repoint.mjs
+        env:
+          ADMIN_KEY: ${{ secrets.MAINNET_ADMIN_KEY }}
+          RPC_URL: ${{ secrets.MAINNET_RPC_URL }}
+          ASSETS: ${{ inputs.assets }}
+          GATEWAY: ${{ inputs.gateway }}
