@@ -78,22 +78,25 @@ async function buyerOf(assetPk) {
   return b;
 }
 async function revealAsset(asset) {
+  // One transaction: reveal (admin signs) + deliver to the buyer (holding wallet signs).
   const key = asset.publicKey.toString();
+  const coll = { publicKey: publicKey(cfg.collection) };
+  let tb = transactionBuilder(), what = [];
   if (isBox(asset)) {
     const n = mintNumberFromName(asset.name);
     if (!n || n > list.length) { console.log('cannot read mint number from', asset.name); return; }
     const art = list[n - 1];
-    await update(admin.umi, { asset, collection: { publicKey: publicKey(cfg.collection) }, name: art.name, uri: await finalUri(art) })
-      .sendAndConfirm(admin.umi, { confirm: { commitment: 'confirmed' } });
-    console.log(new Date().toISOString(), 'revealed', n, key, art.name);
-    asset = await fetchAssetV1(umi, asset.publicKey);
+    tb = tb.add(update(umi, { asset, collection: coll, name: art.name, uri: await finalUri(art), authority: admin.signer }));
+    what.push('revealed #' + n + ' ' + art.name);
   }
   if (asset.owner.toString() === cfg.deposit) {
     const to = await buyerOf(key);
-    if (!to) { console.log('no buyer found for', key); return; }
-    await transfer(umi, { asset, collection: { publicKey: publicKey(cfg.collection) }, newOwner: publicKey(to) })
-      .sendAndConfirm(umi, { confirm: { commitment: 'confirmed' } });
-    console.log(new Date().toISOString(), 'delivered', key, 'to', to);
+    if (to) { tb = tb.add(transfer(umi, { asset, collection: coll, newOwner: publicKey(to) })); what.push('delivered to ' + to); }
+    else console.log('no buyer found for', key);
+  }
+  if (what.length) {
+    await tb.sendAndConfirm(umi, { confirm: { commitment: 'confirmed' } });
+    console.log(new Date().toISOString(), key, what.join(', '));
   }
   revealed.add(key);
 }
@@ -140,6 +143,9 @@ async function mintFor(buyer) {
   console.log(new Date().toISOString(), 'minted', asset.publicKey.toString(), 'to', buyer);
 }
 
+let wake = null;
+if (hidden) { try { conn.onLogs(collectionPk, () => { if (wake) { const w = wake; wake = null; w(); } }, 'confirmed'); } catch (e) { console.log('no live feed, polling only'); } }
+const nap = (ms) => new Promise((r) => { const t = setTimeout(r, ms); wake = () => { clearTimeout(t); r(); }; });
 console.log('watching', cfg.deposit, 'until', new Date(until).toISOString(), hidden ? '(hidden mode: reveals on)' : '');
 if (hidden && (await conn.getBalance(deposit)) < 0.003 * LAMPORTS) {
   // the holding wallet pays tiny fees to deliver Beanies: give it 0.01 SOL from the admin wallet
@@ -168,6 +174,6 @@ while (Date.now() < until) {
     }
   } catch (e) { console.log('loop error', e.message?.slice(0, 200)); }
   try { await sweep(); } catch (e) { console.log('sweep failed', e.message?.slice(0, 160)); }
-  await sleep(hidden ? 4_000 : 10_000);
+  if (hidden) await nap(3_000); else await sleep(10_000);
 }
 console.log('bot shift over');
