@@ -9,6 +9,7 @@ jobs:
     steps:
       - env: { URL: "${{ inputs.url }}" }
         run: |
+          curl -sI --max-time 30 "$URL" | grep -iE "^(HTTP|location|content-type|access-control)" || true
           curl -sL --max-time 60 -o out -w "status %{http_code} type %{content_type} size %{size_download}\n" "$URL"
           head -c 600 out | tr -cd '[:print:]\n'; echo
           IMG=$(grep -o '"image":"[^"]*"' out | head -1 | cut -d'"' -f4); [ -n "$IMG" ] && curl -sL --max-time 60 -o img -w "image status %{http_code} type %{content_type} size %{size_download}\n" "$IMG" || true
