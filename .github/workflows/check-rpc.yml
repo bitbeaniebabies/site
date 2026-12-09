@@ -1,0 +1,15 @@
+name: Check mainnet connection
+on: workflow_dispatch
+permissions: { contents: read }
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ask the private connection which network it is on (prints no key)
+        env: { URL: "${{ secrets.MAINNET_RPC_URL }}" }
+        run: |
+          test -n "$URL" || { echo "MAINNET_RPC_URL is empty or missing"; exit 1; }
+          G=$(curl -s -X POST "$URL" -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"getGenesisHash"}' | sed -n 's/.*"result":"\([^"]*\)".*/\1/p')
+          echo "genesis: $G"
+          test "$G" = "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d" && echo "OK: mainnet" || { echo "NOT mainnet or no answer"; exit 1; }
