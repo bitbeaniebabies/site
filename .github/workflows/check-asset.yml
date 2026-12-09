@@ -16,3 +16,12 @@ jobs:
           node -e "
           const {createUmi}=require('@metaplex-foundation/umi-bundle-defaults');const {mplCore,fetchAssetV1}=require('@metaplex-foundation/mpl-core');
           (async()=>{const u=createUmi(process.env.RPC_URL).use(mplCore());const a=await fetchAssetV1(u,process.env.ASSET);console.log('OWNER',a.owner.toString(),'NAME',a.name,'URI',a.uri);})()"
+      - env: { RPC_URL: "${{ secrets.MAINNET_RPC_URL }}", ASSET: "${{ inputs.asset }}" }
+        run: |
+          curl -s -X POST "$RPC_URL" -H 'content-type: application/json' -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"getAsset\",\"params\":{\"id\":\"$ASSET\"}}" > das.json
+          python3 -c "
+          import json;d=json.load(open('das.json'));r=d.get('result') or d
+          print('DAS interface',r.get('interface'),'| owner',(r.get('ownership') or {}).get('owner'),'| name',((r.get('content') or {}).get('metadata') or {}).get('name'),'| image',((r.get('content') or {}).get('links') or {}).get('image'),'| burnt',r.get('burnt'),'| err',d.get('error'))"
+          U=$(python3 -c "import json;print(json.load(open('das.json'))['result']['content']['json_uri'])")
+          curl -sL -o m -w "metadata on arweave.net: %{http_code}\n" "$U"
+          I=$(grep -o '"image":"[^"]*"' m | cut -d'"' -f4); curl -sL -o i -w "image $I: %{http_code} %{content_type}\n" "$I"
