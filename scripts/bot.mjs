@@ -6,7 +6,7 @@ import { setComputeUnitLimit, addMemo } from '@metaplex-foundation/mpl-toolbox';
 import { Connection, PublicKey } from '@solana/web3.js';
 import { makeUmi, readConfig, RPC, sleep } from './common.mjs';
 import { analyze, syncHistory, MEMO_PREFIX, LAMPORTS } from '../lib/ledger.mjs';
-import { update, fetchAssetV1, fetchAssetsByCollection } from '@metaplex-foundation/mpl-core';
+import { update, transfer, fetchAssetV1, fetchAssetsByCollection } from '@metaplex-foundation/mpl-core';
 import { revealList, revealSeed, mintNumberFromName } from './reveal.mjs';
 
 const cfg = readConfig();
@@ -51,22 +51,57 @@ async function finalUri(art) {
   }
   return cfg.site + 'n/' + art.uri;
 }
+// New Beanies are minted to the bot wallet (holding spot), revealed there, then sent to the buyer.
+// So the buyer's wallet only ever sees the real Beanie (wallets cache the first picture they see).
+const FOR_PREFIX = 'bbfor:';
+const intended = new Map(); // asset -> buyer
+function buyerFromTx(tx) {
+  const payer = tx.transaction.message.accountKeys[0].pubkey.toString();
+  const ixs = [...tx.transaction.message.instructions, ...(tx.meta?.innerInstructions || []).flatMap((i) => i.instructions)];
+  for (const pre of [FOR_PREFIX, MEMO_PREFIX]) {
+    for (const ix of ixs) {
+      const memo = ix.program === 'spl-memo' && typeof ix.parsed === 'string' ? ix.parsed : '';
+      const at = memo.indexOf(pre);
+      if (at >= 0) { const m = memo.slice(at + pre.length).match(/[1-9A-HJ-NP-Za-km-z]{32,44}/); if (m) return m[0]; }
+    }
+  }
+  return payer !== cfg.deposit ? payer : null;
+}
+async function buyerOf(assetPk) {
+  if (intended.has(assetPk)) return intended.get(assetPk);
+  const sigs = await conn.getSignaturesForAddress(new PublicKey(assetPk), { limit: 1000 }, 'confirmed');
+  const first = sigs.filter((x) => !x.err).pop();
+  if (!first) return null;
+  const tx = await conn.getParsedTransaction(first.signature, { maxSupportedTransactionVersion: 0, commitment: 'confirmed' });
+  const b = tx ? buyerFromTx(tx) : null;
+  if (b) intended.set(assetPk, b);
+  return b;
+}
 async function revealAsset(asset) {
   const key = asset.publicKey.toString();
-  if (revealed.has(key) || !isBox(asset)) { revealed.add(key); return; }
-  const n = mintNumberFromName(asset.name);
-  if (!n || n > list.length) { console.log('cannot read mint number from', asset.name); return; }
-  const art = list[n - 1];
-  await update(admin.umi, { asset, collection: { publicKey: publicKey(cfg.collection) }, name: art.name, uri: await finalUri(art) })
-    .sendAndConfirm(admin.umi, { confirm: { commitment: 'confirmed' } });
+  if (isBox(asset)) {
+    const n = mintNumberFromName(asset.name);
+    if (!n || n > list.length) { console.log('cannot read mint number from', asset.name); return; }
+    const art = list[n - 1];
+    await update(admin.umi, { asset, collection: { publicKey: publicKey(cfg.collection) }, name: art.name, uri: await finalUri(art) })
+      .sendAndConfirm(admin.umi, { confirm: { commitment: 'confirmed' } });
+    console.log(new Date().toISOString(), 'revealed', n, key, art.name);
+    asset = await fetchAssetV1(umi, asset.publicKey);
+  }
+  if (asset.owner.toString() === cfg.deposit) {
+    const to = await buyerOf(key);
+    if (!to) { console.log('no buyer found for', key); return; }
+    await transfer(umi, { asset, collection: { publicKey: publicKey(cfg.collection) }, newOwner: publicKey(to) })
+      .sendAndConfirm(umi, { confirm: { commitment: 'confirmed' } });
+    console.log(new Date().toISOString(), 'delivered', key, 'to', to);
+  }
   revealed.add(key);
-  console.log(new Date().toISOString(), 'revealed', n, key, art.name);
 }
 async function revealSweepAll() {
   const assets = await fetchAssetsByCollection(umi, publicKey(cfg.collection));
-  const boxes = assets.filter(isBox);
-  console.log('sweep:', assets.length, 'minted,', boxes.length, 'sealed');
-  for (const a of boxes) { try { await revealAsset(a); } catch (e) { console.log('reveal failed', a.publicKey.toString(), e.message?.slice(0, 160)); } }
+  const todo = assets.filter((a) => isBox(a) || a.owner.toString() === cfg.deposit);
+  console.log('sweep:', assets.length, 'minted,', todo.length, 'to reveal or deliver');
+  for (const a of todo) { try { await revealAsset(a); } catch (e) { console.log('reveal failed', a.publicKey.toString(), e.message?.slice(0, 160)); } }
 }
 async function revealNew() {
   // New mints touch the collection account: look at its recent transactions only.
@@ -79,7 +114,10 @@ async function revealNew() {
     const payer = keys[0].pubkey.toString();
     let ok = true;
     for (const k of keys.filter((k) => k.signer && k.pubkey.toString() !== payer && k.pubkey.toString() !== cfg.deposit)) {
-      try { await revealAsset(await fetchAssetV1(umi, k.pubkey.toString())); } catch (e) { if (!/not found|AccountNotFound|Invalid/i.test(e.message || '')) { ok = false; console.log('reveal error', e.message?.slice(0, 160)); } }
+      const pk = k.pubkey.toString();
+      if (revealed.has(pk)) continue;
+      const b = buyerFromTx(tx); if (b) intended.set(pk, b);
+      try { await revealAsset(await fetchAssetV1(umi, pk)); } catch (e) { if (!/not found|AccountNotFound|Invalid/i.test(e.message || '')) { ok = false; console.log('reveal error', e.message?.slice(0, 160)); } }
     }
     if (ok) seenSigs.add(s.signature);
   }
@@ -93,7 +131,7 @@ async function mintFor(buyer) {
       candyMachine: publicKey(cfg.candyMachine),
       asset,
       collection: publicKey(cfg.collection),
-      owner: publicKey(buyer),
+      owner: hidden ? publicKey(cfg.deposit) : publicKey(buyer),
       mintArgs: { thirdPartySigner: some({ signer: bot }) },
       group: some('bot'),
     }))
@@ -103,6 +141,12 @@ async function mintFor(buyer) {
 }
 
 console.log('watching', cfg.deposit, 'until', new Date(until).toISOString(), hidden ? '(hidden mode: reveals on)' : '');
+if (hidden && (await conn.getBalance(deposit)) < 0.003 * LAMPORTS) {
+  // the holding wallet pays tiny fees to deliver Beanies: give it 0.01 SOL from the admin wallet
+  const { transferSol } = await import('@metaplex-foundation/mpl-toolbox');
+  const { sol } = await import('@metaplex-foundation/umi');
+  try { await transferSol(admin.umi, { destination: publicKey(cfg.deposit), amount: sol(0.01) }).sendAndConfirm(admin.umi); console.log('funded holding wallet with 0.01 SOL'); } catch (e) { console.log('funding failed', e.message?.slice(0, 120)); }
+}
 if (hidden) { try { await revealSweepAll(); } catch (e) { console.log('sweep failed', e.message?.slice(0, 160)); } }
 while (Date.now() < until) {
   if (hidden) { try { await revealNew(); } catch (e) { console.log('reveal loop error', e.message?.slice(0, 160)); } }

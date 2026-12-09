@@ -105,6 +105,8 @@ function renderWallet() {
   $('mintBtn').disabled = !isOpen();
 }
 // Before launch the machine is locked: no minting, and the send-to-mint address stays hidden.
+// Hidden mint: the Beanie goes to the holding wallet first, is revealed, then the bot sends it to you.
+function holdingOwner() { return cfg.mode === 'hidden' && cfg.deposit ? { owner: publicKey(cfg.deposit) } : {}; }
 function isOpen() { return cfg.network !== 'mainnet-beta' || (cfg.launched && (!cfg.launchAt || Date.now() >= Date.parse(cfg.launchAt))); }
 async function refreshBalance() {
   if (!wallet) return;
@@ -138,7 +140,7 @@ async function mint() {
     const builder = transactionBuilder()
       .add(setComputeUnitLimit(umi, { units: 400_000 }))
       .add(mintV1(umi, {
-        candyMachine: publicKey(cfg.candyMachine), asset, collection: publicKey(cfg.collection),
+        candyMachine: publicKey(cfg.candyMachine), asset, collection: publicKey(cfg.collection), ...holdingOwner(),
         mintArgs: { solPayment: some({ destination: publicKey(cfg.treasury) }) }, group: some('public'),
       }));
     const bh = await umi.rpc.getLatestBlockhash({ commitment: 'confirmed' });
@@ -373,7 +375,7 @@ async function tunedMintTest() {
     .add(setComputeUnitPrice(umi, { microLamports: 1000 }))
     .add(setComputeUnitLimit(umi, { units: 300_000 }))
     .add(mintV1(umi, {
-      candyMachine: publicKey(cfg.candyMachine), asset, collection: publicKey(cfg.collection),
+      candyMachine: publicKey(cfg.candyMachine), asset, collection: publicKey(cfg.collection), ...holdingOwner(),
       mintArgs: { solPayment: some({ destination: publicKey(cfg.treasury) }) }, group: some('public'),
     })), [asset]);
   if (sig) { $('tunedOut').textContent = 'Passed and minted! Opening your Beanie…'; await reveal(asset.publicKey.toString()); }
