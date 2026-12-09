@@ -1,14 +1,13 @@
 {
-  "network": "devnet",
+  "network": "mainnet-beta",
   "priceSol": 0.1,
-  "treasury": "AVkjzrAUZSMPLaxBzKkHZSdFYJZroEcb8BKZs7g19odJ",
-  "deposit": "3ggRPJR7ih7SjEHGBQr3a6JNPafDhZG5WTZBt74u1Rz9",
+  "treasury": "ApXzNroPRuKvAqZnkWuGHnxELX1sRojTjP6xoTLwW9Ub",
+  "deposit": "DxoCJd761CQRTkj4DeYvs4cZC2PbXtUCGNxGcuhgKZMU",
   "total": 2010,
   "site": "https://bitbeaniebabies.com/",
-  "mode": "hidden",
-  "placeholder": "https://bitbeaniebabies.com/box.json",
-  "collection": "ALpiiWKisaPFGoo6UAEcYp9M9B1svtGGLmPbfNWvU7Ai",
-  "candyMachine": "9PJYuRBqtDuzLTAgDc9jj4bSF5pGjxhGHt1YG45nRRVG",
-  "candyGuard": "DTB78uQdMWDnh4cwKiX8P5yxBwgrgfm5KAooWb1X238Z",
+  "placeholder": "https://arweave.net/FiX3KmvtgOTLbLiFjr-O4GkswcQJmtdcdnpkYpTQguQ",
+  "collection": "DT81BaJrd2MqqzGr7C1ArKjYEoPw45q2qXZy8RfyZDyn",
+  "candyMachine": "6Fg3QGcPKQU8wn3Q2FdTnxGHb8vundomSnv5JGEQ2M4J",
+  "candyGuard": "5p1a8LHH9QJG8j8X3EMDhFLwVyS9xq6ZDGudRYjwntpp",
   "ready": true
 }
