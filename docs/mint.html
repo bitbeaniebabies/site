@@ -6,6 +6,10 @@
 <title>Mint · bitBeanieBabies</title>
 <meta name="description" content="In 2010 a Bitcoin forum post asked: what happens when bitBeanieBabies becomes bigger than bitcoin? 2,010 pixel Beanies with heart swing tags.">
 <link rel="icon" href="favicon.png">
+<link rel="apple-touch-icon" href="heart-logo.png">
+<meta property="og:image" content="https://bitbeaniebabies.com/heart-logo.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://bitbeaniebabies.com/heart-logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@400;600;700;800&family=Silkscreen&display=swap" rel="stylesheet">
 <style>
@@ -31,6 +35,7 @@ nav{position:sticky;top:0;z-index:20;background:rgba(22,13,34,.86);backdrop-filt
 nav .wrap{display:flex;align-items:center;gap:20px;min-height:66px}
 .logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font:800 21px "Baloo 2";margin-right:auto}
 .logo img{width:40px;height:40px;border-radius:10px;border:2px solid var(--edge);box-shadow:3px 3px 0 var(--edge)}
+.logo img.heart{width:46px;height:46px;border:0;border-radius:0;box-shadow:none;filter:drop-shadow(2px 3px 0 rgba(0,0,0,.35))}
 .links{display:flex;gap:22px}.links a{color:var(--mute);text-decoration:none;font-weight:700}.links a:hover{color:var(--ink)}
 .btn{--c:var(--org);font:800 16px Nunito,sans-serif;border:3px solid var(--edge);border-radius:12px;min-height:46px;padding:0 20px;cursor:pointer;background:var(--c);color:#1b0f00;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;box-shadow:4px 4px 0 var(--edge);transition:transform .08s,box-shadow .08s}
 .btn:hover{transform:translate(-1px,-1px);box-shadow:5px 5px 0 var(--edge)}
@@ -256,7 +261,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 </head>
 <body>
 <nav><div class="wrap">
-  <a class="logo" href="index.html"><img src="logo.png" alt=""><span>bitBeanieBabies</span></a>
+  <a class="logo" href="index.html"><img class="heart" src="heart-logo.png" alt=""><span>bitBeanieBabies</span></a>
   <div class="links"><a href="index.html#lore">The lore</a><a href="index.html#beanies">The Beanies</a><a href="rarity.html">Rarity</a><a href="mint.html" aria-current="page" style="color:var(--ink)">Mint</a></div>
   <button class="btn sm" id="walletBtn">Connect wallet</button>
 </div></nav>
