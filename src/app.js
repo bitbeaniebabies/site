@@ -183,7 +183,7 @@ async function reveal(assetAddr) {
 async function showReveal(m, assetAddr, img = m.image) {
   const rc = $('revealCard'), title = $('revealTitle');
   const tier = trait(m, 'Tier');
-  const link = assetAddr ? `<a class="srcl" href="https://explorer.solana.com/address/${esc(assetAddr)}" target="_blank" rel="noopener">View on Solana Explorer</a>` : '';
+  const link = assetAddr ? `<a class="srcl" href="https://explorer.solana.com/address/${esc(assetAddr)}" target="_blank" rel="noopener">View on Solana Explorer</a><p class="small" style="margin-top:6px">Not in your wallet yet? Look under Collectibles. Some wallets put new collections in a Hidden section at first.</p>` : '';
   // 1) fully download + decode the picture first, with a plain (never lazy) image
   const pre = new Image(); pre.decoding = 'sync'; pre.src = img;
   try { await pre.decode(); } catch { await new Promise((r) => { if (pre.complete) return r(); pre.onload = pre.onerror = r; setTimeout(r, 8000); }); }
