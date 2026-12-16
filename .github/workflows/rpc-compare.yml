@@ -1,0 +1,25 @@
+name: Compare browser RPCs (read-only)
+on: workflow_dispatch
+permissions: { contents: read }
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - run: |
+          COL=7HbWh5aLdAv7R6eufCBtCpuyYdqyDAsF219hwjM39g7V
+          for U in https://api.mainnet-beta.solana.com https://solana-rpc.publicnode.com https://solana.drpc.org; do
+            echo "=== $U"
+            curl -s -D h -o b --max-time 20 -X POST "$U" -H 'content-type: application/json' -H 'origin: https://bitbeaniebabies.com' \
+              -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"getSignaturesForAddress\",\"params\":[\"$COL\",{\"limit\":40}]}"
+            head -1 h; grep -i '^access-control-allow-origin' h; echo "sigs: $(grep -o '"signature"' b | wc -l)"
+            SIGS=$(grep -o '"signature":"[^"]*"' b | cut -d'"' -f4 | head -30)
+            ok=0; bad=0; codes=""
+            for S in $SIGS; do
+              c=$(curl -s -o t -w '%{http_code}' --max-time 20 -X POST "$U" -H 'content-type: application/json' -H 'origin: https://bitbeaniebabies.com' \
+                -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"getTransaction\",\"params\":[\"$S\",{\"encoding\":\"jsonParsed\",\"maxSupportedTransactionVersion\":0}]}")
+              if [ "$c" = 200 ] && grep -q '"result":{' t; then ok=$((ok+1)); else bad=$((bad+1)); codes="$codes $c"; fi
+              sleep 0.35
+            done
+            echo "getTransaction ok=$ok bad=$bad codes:$codes"
+          done
