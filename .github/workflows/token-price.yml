@@ -4,7 +4,7 @@ permissions: { contents: read }
 jobs:
   price:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - run: |
           CA=$(jq -r .tokenCA <(curl -s https://bitbeaniebabies.com/config.json))
