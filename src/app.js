@@ -10,7 +10,7 @@ import { Connection, PublicKey, LAMPORTS_PER_SOL } from '@solana/web3.js';
 import QRCode from 'qrcode';
 import { analyze, syncHistory } from '../lib/ledger.mjs';
 
-const RPC = 'https://api.mainnet-beta.solana.com';
+const RPC = 'https://solana-rpc.publicnode.com'; // free, browser-friendly; api.mainnet-beta.solana.com returns 403 to many visitors
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const short = (a) => a ? a.slice(0, 4) + '…' + a.slice(-4) : '';
