@@ -171,11 +171,14 @@ async function mintFor(buyer) {
 }
 
 // $BEANIE payment: keep the guard's $BEANIE amount in line with the 1h price (every minute), burn what was paid.
-let lastBean = 0;
+// Optional RPC_URL_2 (2nd Helius key): the $BEANIE checks use it, so they never eat into the reveal bot's limit.
+let lastBean = 0, beanUmi = null;
 async function beanieTick() {
   if (!cfg.beanie?.mint || !admin || Date.now() - lastBean < 60_000) return;
   lastBean = Date.now();
-  await syncGuard(admin.umi, cfg);
+  beanUmi ||= process.env.RPC_URL_2?.trim() ? makeUmi('ADMIN_KEY', process.env.RPC_URL_2.trim()).umi : admin.umi;
+  try { await syncGuard(beanUmi, cfg); }
+  catch (e) { if (beanUmi === admin.umi) throw e; console.log('[beanie] 2nd RPC failed, using main', e.message?.slice(0, 80)); await syncGuard(admin.umi, cfg); }
   await burnCollected(umi, conn, cfg);
 }
 

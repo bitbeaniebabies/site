@@ -36,4 +36,5 @@ jobs:
           ADMIN_KEY: ${{ secrets.MAINNET_ADMIN_KEY }}
           REVEAL_SEED: ${{ secrets.REVEAL_SEED }}
           RPC_URL: ${{ secrets.MAINNET_RPC_URL }}
+          RPC_URL_2: ${{ secrets.MAINNET_RPC_URL_2 }}
           MAX_MIN: "58"

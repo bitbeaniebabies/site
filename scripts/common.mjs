@@ -10,10 +10,10 @@ export const CONFIG_PATH = new URL('../docs/config.json', import.meta.url);
 export const readConfig = () => (fs.existsSync(CONFIG_PATH) ? JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf8')) : {});
 export const writeConfig = (c) => fs.writeFileSync(CONFIG_PATH, JSON.stringify(c, null, 2) + '\n');
 
-export function makeUmi(secretEnv) {
+export function makeUmi(secretEnv, rpc = RPC) {
   const secret = process.env[secretEnv];
   if (!secret) throw new Error(`Missing secret ${secretEnv}`);
-  const umi = createUmi(RPC, 'confirmed').use(mplCandyMachine()).use(mplCore());
+  const umi = createUmi(rpc, 'confirmed').use(mplCandyMachine()).use(mplCore());
   const kp = umi.eddsa.createKeypairFromSecretKey(bs58.decode(secret.trim()));
   umi.use(keypairIdentity(kp));
   return { umi, signer: createSignerFromKeypair(umi, kp) };
