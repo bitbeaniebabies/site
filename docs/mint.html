@@ -264,7 +264,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 <nav><div class="wrap">
   <a class="logo" href="index.html"><img class="heart" src="heart-logo.png" alt=""><span>bitBeanieBabies</span></a>
   <div class="links"><a href="index.html#lore">The lore</a><a href="index.html#beanies">The Beanies</a><a href="rarity.html">Rarity</a><a href="mint.html" aria-current="page" style="color:var(--ink)">Mint</a></div>
-  <button class="btn sm" id="walletBtn">Connect wallet</button>
+  <button class="btn sm alt" id="walletBtn" hidden>Connect wallet</button>
 </div></nav>
 <section class="sec" id="mint" style="padding-top:clamp(36px,5vw,64px)"><div class="wrap">
   <div class="head"><h2>Mint a mystery Beanie</h2><p class="lead">Connect a wallet and mint, or just send SOL to the mint address. Either way you get a random Beanie.</p></div>
@@ -313,6 +313,10 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 
 <div class="modal" id="walletModal" hidden><div class="mbox" role="dialog" aria-label="Connect wallet"><h2>Connect wallet</h2><div id="wmList"></div><button class="btn alt" data-close>Close</button></div></div>
 <div class="modal" id="reveal" hidden><div class="mbox" role="dialog" aria-label="Your new Beanie"><h2 id="revealTitle">Opening the box…</h2><div id="revealCard"></div><button class="btn" data-close>Nice!</button></div></div>
+<script>
+/* header wallet button: hidden until a wallet is connected (connect happens in the mint card), then shows wallet + address */
+(()=>{const b=document.getElementById('walletBtn');if(!b)return;const f=()=>{b.hidden=b.textContent.trim()==='Connect wallet'};new MutationObserver(f).observe(b,{childList:true,characterData:true,subtree:true});f()})();
+</script>
 <script src="app.js?v=34"></script>
 </body>
 </html>
