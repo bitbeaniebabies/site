@@ -148,7 +148,7 @@ async function refreshTicker() {
   } catch (e) { console.warn('ticker', e); }
 }
 async function refreshBean() {
-  if (location.hash.startsWith('#beanpreview')) { cfg.beanie = { mint: cfg.tokenCA, decimals: 6, discount: 0.2, enabled: true }; bean = { amount: 42100, paused: location.hash.includes('paused') }; renderWallet(); return; }
+  if (location.hash.startsWith('#beanpreview')) { cfg.beanie = { mint: cfg.tokenCA, decimals: 6, discount: 0.2, enabled: true }; bean = { amount: 43000, paused: location.hash.includes('paused') }; renderWallet(); return; }
   if (!beanOn() || !cfg.candyGuard) return;
   try {
     const g = await fetchCandyGuard(umi, publicKey(cfg.candyGuard));
