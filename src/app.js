@@ -173,7 +173,7 @@ function renderBeanBtn() {
   if (bean) { $('beanAmt').textContent = fmtInt(bean.amount) + ' $BEANIE'; $('beanOff').textContent = off + '% off'; }
   b.classList.remove('soon'); b.classList.add('bean');
   if (!bean) { b.textContent = 'Pay with $BEANIE · loading…'; b.disabled = true; return; }
-  if (bean.paused) { b.textContent = '$BEANIE paused · price moving fast'; b.disabled = true; b.classList.remove('bean'); b.classList.add('soon'); $('beanNote').textContent = 'The $BEANIE price moved more than 50% in the last hour, so paying in $BEANIE is paused until it calms down. Minting with SOL still works.'; return; }
+  if (bean.paused) { b.textContent = '$BEANIE paused for a moment'; b.disabled = true; b.classList.remove('bean'); b.classList.add('soon'); $('beanNote').textContent = 'Paying in $BEANIE is paused for a moment while the price feed catches up. Minting with SOL still works.'; return; }
   b.classList.remove('soon'); b.disabled = !isOpen();
   b.textContent = !isOpen() ? 'Opening soon' : wallet ? `Mint 1 Beanie · ${fmtInt(bean.amount)} $BEANIE` : 'Connect wallet to pay with $BEANIE';
   $('beanNote').textContent = `Pay with $BEANIE and save ${off}%. The token amount follows the live price.`;

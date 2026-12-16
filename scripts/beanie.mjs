@@ -3,8 +3,8 @@
 //  - price = volume-weighted average of the last hour (12 x 5-minute candles of the biggest pool, GeckoTerminal)
 //  - cross-checked against Jupiter's live price; SOL/USD from Jupiter
 //  - the guard is only rewritten when the amount moves by more than 5% (each update is one small admin tx)
-//  - $BEANIE minting PAUSES (group start date pushed to 2099) when the price swings more than 50% in an hour,
-//    when the price sources disagree, when the pool is too thin, or when price data is missing/stale.
+//  - $BEANIE minting PAUSES (group start date pushed to 2099) only when the price data looks broken: sources more
+//    than 50% apart, pool under $5k, or no/stale price data for 15+ minutes. Normal volatility never pauses it.
 // cfg.beanie = { mint, decimals, discount, dest: 'burn' | 'treasury', enabled }
 import { some, publicKey, dateTime, isSome, transactionBuilder } from '@metaplex-foundation/umi';
 import { fetchCandyGuard, updateCandyGuard } from '@metaplex-foundation/mpl-core-candy-machine';
@@ -13,7 +13,7 @@ import { LOCKED_UNTIL } from './guards.mjs';
 
 export const TOKEN_2022 = publicKey('TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb');
 const SOL_MINT = 'So11111111111111111111111111111111111111112';
-export const RULES = { maxSwing: 0.5, maxSourceGap: 0.15, minLiqUsd: 5000, minUpdate: 0.05, maxCandleAgeMin: 15 };
+export const RULES = { maxSourceGap: 0.5, minLiqUsd: 5000, minUpdate: 0.05, maxCandleAgeMin: 15 };
 
 async function getJson(url) {
   const r = await fetch(url, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(15_000) });
@@ -60,7 +60,7 @@ export async function quote(cfg) {
   const gap = Math.abs(out.jupUsd / out.dsUsd - 1);
   if (gap > RULES.maxSourceGap) out.reasons.push(`price sources disagree by ${Math.round(gap * 100)}%`);
   out.swing = Math.max(Math.abs(out.nowUsd / out.hourAgoUsd - 1), Math.abs(out.nowUsd / out.avgUsd - 1), Math.abs((out.h1Pct ?? 0) / 100));
-  if (out.swing > RULES.maxSwing) out.reasons.push(`price moved ${Math.round(out.swing * 100)}% within the hour`);
+  // no pause for normal volatility (Woof: memecoins swing anyway); swing is only logged
 
   const targetUsd = cfg.priceSol * out.solUsd * (1 - (b.discount ?? 0.2));
   out.targetSol = cfg.priceSol * (1 - (b.discount ?? 0.2));
