@@ -4,7 +4,7 @@ import { generateSigner, some, publicKey, transactionBuilder } from '@metaplex-f
 import { mintV1, fetchCandyMachine } from '@metaplex-foundation/mpl-core-candy-machine';
 import { setComputeUnitLimit, addMemo } from '@metaplex-foundation/mpl-toolbox';
 import { Connection, PublicKey } from '@solana/web3.js';
-import { makeUmi, readConfig, RPC, sleep } from './common.mjs';
+import { makeUmi, readConfig, RPC, sleep, rpcOptions } from './common.mjs';
 import { analyze, syncHistory, MEMO_PREFIX, LAMPORTS } from '../lib/ledger.mjs';
 import { update, transfer, fetchAssetV1, fetchAssetsByCollection } from '@metaplex-foundation/mpl-core';
 import { revealList, revealSeed, mintNumberFromName } from './reveal.mjs';
@@ -13,7 +13,7 @@ const cfg = readConfig();
 if (!cfg.ready) { console.log('Candy Machine not set up yet'); process.exit(0); }
 const { umi, signer: bot } = makeUmi('BOT_KEY');
 if (bot.publicKey.toString() !== cfg.deposit) throw new Error('BOT_KEY does not match config.deposit');
-const conn = new Connection(RPC, 'confirmed');
+const conn = new Connection(RPC, rpcOptions);
 const deposit = new PublicKey(cfg.deposit);
 const priceLamports = Math.round(cfg.priceSol * LAMPORTS);
 const until = Date.now() + Number(process.env.MAX_MIN || 55) * 60_000;
