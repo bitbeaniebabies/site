@@ -296,6 +296,10 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 .srcnote ol{margin:0;padding-left:20px}.srcnote li{margin:2px 0}
 .srcnote a{color:var(--mute);text-decoration-color:rgba(182,166,201,.4)}.srcnote a:hover{color:var(--org)}
 @media(min-width:1021px){.lore>.side{grid-column:2;grid-row:1 / span 2}.lore>.story{grid-row:1}}
+.ca{display:flex;align-items:center;gap:10px;margin-top:18px;padding:8px 8px 8px 14px;background:var(--card);border:3px solid var(--edge);border-radius:12px;box-shadow:4px 4px 0 var(--edge);font:700 14px Nunito,sans-serif;color:var(--mute);max-width:560px}
+.ca[hidden]{display:none}.ca b{color:var(--org);font-weight:800}.ca code{min-width:0;flex:1;font:700 14px ui-monospace,monospace;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ca button{flex:none;font:800 13px Nunito,sans-serif;background:var(--gold);border:2px solid var(--edge);border-radius:8px;padding:6px 10px;cursor:pointer}
+.ca a{white-space:nowrap;color:var(--mute);font-size:13px}.fca code{color:var(--ink);word-break:break-all}
 </style>
 </head>
 <body>
@@ -310,6 +314,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
     <h1>"What happens when <em>bitBeanieBabies</em> becomes bigger than bitcoin?"</h1>
     <p class="cite">Asked by <b>appamatto</b> on the Bitcoin forum on November 15, 2010, when Bitcoin was less than two years old. Sixteen years later, the Beanies are here: 2,010 pixel plush with heart swing tags, on Solana.</p>
     <div class="ctas"><a class="btn" href="mint.html">Mint a Beanie</a><a class="btn alt" href="#lore">Read the lore</a></div>
+    <div class="ca" id="ca" hidden><b>$BEANIE</b><code id="caAddr"></code><button type="button" id="caCopy">Copy</button><a id="caLink" href="#" target="_blank" rel="noopener">pump.fun ↗</a></div>
     <div class="stats"><div><b>2,010</b>Beanies</div><div><b>60</b>real 90s designs</div><div><b>0.1</b>SOL to mint</div></div>
   </div>
   <div class="wall" id="wall" aria-hidden="true"></div>
@@ -378,8 +383,15 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
   <div style="margin-top:40px;text-align:center"><a class="btn big" style="max-width:360px" href="mint.html">Mint a mystery Beanie</a></div>
 </div></section>
 
-<footer><div class="wrap"><span>bitBeanieBabies</span><span>Not affiliated with Ty Inc. Beanie Babies is a trademark of Ty Inc. Beanie stories from Beaniepedia.</span></div></footer>
+<footer><div class="wrap"><span>bitBeanieBabies<span class="fca" id="fca" hidden> · $BEANIE CA: <code id="fcaAddr"></code></span></span><span>Not affiliated with Ty Inc. Beanie Babies is a trademark of Ty Inc. Beanie stories from Beaniepedia.</span></div></footer>
 
+<script>
+/* $BEANIE contract address: shown only when docs/config.json has "tokenCA" */
+fetch('config.json',{cache:'no-store'}).then(r=>r.json()).then(c=>{const a=c.tokenCA;if(!a)return;
+const $=i=>document.getElementById(i);$('caAddr').textContent=a;$('fcaAddr').textContent=a;
+$('caLink').href=c.tokenUrl||('https://pump.fun/coin/'+a);$('ca').hidden=false;$('fca').hidden=false;
+$('caCopy').onclick=()=>navigator.clipboard.writeText(a).then(()=>{$('caCopy').textContent='Copied';setTimeout(()=>$('caCopy').textContent='Copy',1500)});}).catch(()=>{});
+</script>
 <script src="app.js?v=34"></script>
 </body>
 </html>
