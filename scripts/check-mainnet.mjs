@@ -52,12 +52,13 @@ try {
     try {
       const m = await (await fetch(a.uri.replace('https://arweave.net/', 'https://turbo-gateway.com/'))).json();
       const at = (k) => m.attributes?.find((x) => x.trait_type === k)?.value;
-      rows.push({ name: m.name, rank: Number(m.x_bitbeanie?.rarity_rank || at('Rarity Rank') || 0) || 99998, tier: at('Tier'), owner: a.owner.toString().slice(0, 4) });
+      rows.push({ meta: m, name: m.name, rank: Number(m.x_bitbeanie?.rarity_rank || at('Rarity Rank') || 0) || 99998, tier: at('Tier'), owner: a.owner.toString().slice(0, 4) });
     } catch { rows.push({ name: a.name, rank: 99997 }); }
   }
   rows.sort((x, y) => x.rank - y.rank);
   console.log('ASSETS', assets.length);
   for (const r of rows.slice(0, 12)) console.log('TOP', r.rank, '|', r.name, '|', r.tier, '|', r.owner);
+  console.log('TOPMETA', JSON.stringify(rows[0].meta));
   console.log('SEALEDCOUNT', rows.filter((r) => r.name === 'SEALED').length);
 } catch (e) { console.log('top ranks failed', e.message?.slice(0, 160)); }
 process.exit(bad ? 1 : 0);
