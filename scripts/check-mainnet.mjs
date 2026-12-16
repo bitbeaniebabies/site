@@ -45,7 +45,13 @@ try {
   const fs = await import('node:fs');
   const cfg = JSON.parse(fs.readFileSync('docs/config.json', 'utf8'));
   const umi = createUmi(process.env.MAINNET_RPC_URL).use(mplCore());
-  const assets = await fetchAssetsByCollection(umi, publicKey(cfg.collection), { skipDerivePlugins: true });
+  // Helius DAS index (cheap) instead of scanning the whole Core program
+  const assets = []; for (let page = 1; page < 30; page++) {
+    const r = await (await fetch(process.env.MAINNET_RPC_URL, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'getAssetsByGroup', params: { groupKey: 'collection', groupValue: cfg.collection, page, limit: 1000 } }) })).json();
+    const items = r.result?.items || []; if (!r.result) throw new Error('DAS: ' + JSON.stringify(r.error || r).slice(0, 120));
+    for (const it of items) assets.push({ uri: it.content?.json_uri, name: it.content?.metadata?.name, owner: { toString: () => it.ownership?.owner || '' } });
+    if (items.length < 1000) break;
+  }
   const rows = [];
   for (const a of assets) {
     if (a.uri === cfg.placeholder) { rows.push({ name: 'SEALED', rank: 99999 }); continue; }
