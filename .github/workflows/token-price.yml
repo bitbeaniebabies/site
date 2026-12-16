@@ -1,0 +1,14 @@
+name: $BEANIE price (read-only)
+on: workflow_dispatch
+permissions: { contents: read }
+jobs:
+  price:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          CA=$(jq -r .tokenCA <(curl -s https://bitbeaniebabies.com/config.json))
+          echo "CA $CA"
+          curl -s --max-time 20 "https://api.dexscreener.com/latest/dex/tokens/$CA" | jq -c '.pairs[]? | {dex:.dexId, priceUsd, priceNative, mc:.marketCap, fdv, liq:.liquidity.usd, vol24:.volume.h24, chg24:.priceChange.h24}' | head -5
+          echo "JUP"; curl -s --max-time 20 "https://lite-api.jup.ag/price/v3?ids=$CA,So11111111111111111111111111111111111111112" | head -c 600; echo
+          echo "PUMP"; curl -s --max-time 20 "https://frontend-api-v3.pump.fun/coins/$CA" | jq -c '{name,symbol,usd_market_cap,market_cap,complete,raydium_pool,total_supply}' 2>/dev/null | head -c 400; echo
