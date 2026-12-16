@@ -1,14 +1,13 @@
-import { createUmi } from '@metaplex-foundation/umi-bundle-defaults';
-import { mplCandyMachine, fetchCandyGuard } from '@metaplex-foundation/mpl-core-candy-machine';
-import { publicKey } from '@metaplex-foundation/umi';
 import { Connection, PublicKey } from '@solana/web3.js';
 import { readConfig } from './common.mjs';
-import { readGroup, destAta } from './beanie.mjs';
-const cfg = readConfig(); const RPC = 'https://solana-rpc.publicnode.com';
-const umi = createUmi(RPC, 'confirmed').use(mplCandyMachine());
-const g = await fetchCandyGuard(umi, publicKey(cfg.candyGuard));
-console.log('groups', g.groups.map((x) => x.label).join(','));
-console.log('beanie', JSON.stringify(readGroup(g)));
-const ata = destAta(umi, cfg).toString();
-const info = await new Connection(RPC).getAccountInfo(new PublicKey(ata)).catch((e) => 'ERR ' + e.message); console.log('treasury ATA', ata, info === null ? 'MISSING' : typeof info === 'string' ? info : 'exists, owner ' + info.owner.toBase58() + ' len ' + info.data.length);
-const toks = await new Connection(RPC).getParsedTokenAccountsByOwner(new PublicKey(cfg.treasury), { mint: new PublicKey(cfg.beanie.mint) }).catch((e) => ({ value: 'ERR ' + e.message })); console.log('treasury BEANIE accounts', JSON.stringify(toks.value?.map?.((a) => [a.pubkey.toBase58(), a.account.data.parsed.info.tokenAmount.uiAmountString]) ?? toks.value));
+const cfg = readConfig();
+const conn = new Connection(process.env.RPC2, 'confirmed');
+const sigs = await conn.getSignaturesForAddress(new PublicKey(cfg.collection), { limit: 12 });
+for (const s of sigs) {
+  const tx = await conn.getParsedTransaction(s.signature, { maxSupportedTransactionVersion: 0 });
+  const keys = tx.transaction.message.accountKeys;
+  const logs = (tx.meta.logMessages || []).filter((l) => /Instruction: |Program log: (Mint|Update|Transfer)/.test(l)).map((l) => l.replace('Program log: ', '')).slice(0, 6).join(' | ');
+  console.log(new Date(s.blockTime * 1000).toISOString(), s.err ? 'ERR' : 'ok', 'payer', keys[0].pubkey.toBase58().slice(0, 6), 'signers', keys.filter((k) => k.signer).map((k) => k.pubkey.toBase58().slice(0, 6)).join(','), '::', logs);
+}
+const ata = new PublicKey('5UHmXBTEHayjR6vf2Zc9gNE7fwmvWpHKpo732stMXQQp');
+const acc = await conn.getAccountInfo(ata); console.log('treasury BEANIE raw', acc ? acc.data.readBigUInt64LE(64).toString() : 'none');
