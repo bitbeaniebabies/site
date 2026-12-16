@@ -146,7 +146,7 @@ async function revealNew() {
       const pk = k.pubkey.toString();
       if (revealed.has(pk)) continue;
       const b = buyerFromTx(tx); if (b) intended.set(pk, b);
-      try { await revealAsset(await fetchAssetV1(umi, pk)); } catch (e) { if (!/not found|AccountNotFound|Invalid/i.test(e.message || '')) { ok = false; console.log('reveal error', e.message?.slice(0, 160)); } }
+      try { await revealAsset(await fetchAssetV1(umi, pk)); } catch (e) { if (!/not found|AccountNotFound|Invalid|not of the expected type/i.test(e.message || '')) { ok = false; console.log('reveal error', e.message?.slice(0, 160)); } }
     }
     if (ok) seenSigs.add(s.signature);
   }
