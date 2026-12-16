@@ -141,11 +141,8 @@ async function refreshTicker() {
     const d = await fetch(`https://api.dexscreener.com/latest/dex/tokens/${ca}`).then((r) => r.json());
     const p = (d.pairs || []).filter((x) => x.chainId === 'solana' && x.baseToken?.address === ca).sort((a, b) => (b.liquidity?.usd || 0) - (a.liquidity?.usd || 0))[0];
     if (!p) return;
-    const h1 = p.priceChange?.h1;
     $('tkPrice').textContent = usd(Number(p.priceUsd));
     $('tkMc').textContent = usd(p.marketCap || p.fdv);
-    $('tkH1').textContent = h1 == null ? '–' : (h1 > 0 ? '+' : '') + h1.toFixed(1) + '%';
-    $('tkH1').className = h1 > 0 ? 'up' : h1 < 0 ? 'down' : '';
     $('tkLink').href = p.url || `https://dexscreener.com/solana/${ca}`;
     $('beanTicker').hidden = false;
   } catch (e) { console.warn('ticker', e); }
