@@ -36,4 +36,28 @@ try {
   console.log('MINTED', Number(cm.itemsRedeemed), 'of', Number(cm.data.itemsAvailable));
   console.log('deposit (send-to-mint) balance', (await conn.getBalance(new PublicKey(cfg.deposit))) / 1e9, 'SOL');
 } catch (e) { console.log('mint count failed', e.message?.slice(0, 160)); }
+
+// top ranks among minted (read-only)
+try {
+  const { createUmi } = await import('@metaplex-foundation/umi-bundle-defaults');
+  const { mplCore, fetchAssetsByCollection } = await import('@metaplex-foundation/mpl-core');
+  const { publicKey } = await import('@metaplex-foundation/umi');
+  const fs = await import('node:fs');
+  const cfg = JSON.parse(fs.readFileSync('docs/config.json', 'utf8'));
+  const umi = createUmi(process.env.MAINNET_RPC_URL).use(mplCore());
+  const assets = await fetchAssetsByCollection(umi, publicKey(cfg.collection), { skipDerivePlugins: true });
+  const rows = [];
+  for (const a of assets) {
+    if (a.uri === cfg.placeholder) { rows.push({ name: 'SEALED', rank: 99999 }); continue; }
+    try {
+      const m = await (await fetch(a.uri.replace('https://arweave.net/', 'https://turbo-gateway.com/'))).json();
+      const at = (k) => m.attributes?.find((x) => x.trait_type === k)?.value;
+      rows.push({ name: m.name, rank: Number(m.x_bitbeanie?.rarity_rank || at('Rarity Rank') || 0) || 99998, tier: at('Tier'), owner: a.owner.toString().slice(0, 4) });
+    } catch { rows.push({ name: a.name, rank: 99997 }); }
+  }
+  rows.sort((x, y) => x.rank - y.rank);
+  console.log('ASSETS', assets.length);
+  for (const r of rows.slice(0, 12)) console.log('TOP', r.rank, '|', r.name, '|', r.tier, '|', r.owner);
+  console.log('SEALEDCOUNT', rows.filter((r) => r.name === 'SEALED').length);
+} catch (e) { console.log('top ranks failed', e.message?.slice(0, 160)); }
 process.exit(bad ? 1 : 0);
