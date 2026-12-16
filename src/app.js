@@ -273,12 +273,15 @@ async function loadRecent() {
   try {
     const sigs = (await conn.getSignaturesForAddress(new PublicKey(cfg.collection), { limit: Math.min(1000, recentLimit * 2 + 10) })).filter((s) => !s.err);
     const assets = [];
-    // fetch all unknown transactions in one batched request instead of one by one (was ~30 s, now ~2 s)
+    // fetch unknown transactions in parallel instead of one by one with pauses (was ~40 s)
     const todo = sigs.filter((s) => !recentSeen.has(s.signature));
     if (todo.length) {
       let txs = [];
-      try { txs = await conn.getParsedTransactions(todo.map((s) => s.signature), { maxSupportedTransactionVersion: 0 }); }
-      catch (e) { console.warn('recent batch', e); return; } // keep what is shown, try again on the next refresh
+      // 6 requests at a time (the RPC refuses JSON batch requests)
+      txs = new Array(todo.length).fill(null); let next = 0;
+      await Promise.all(Array.from({ length: 6 }, async () => {
+        while (next < todo.length) { const i = next++; try { txs[i] = await conn.getParsedTransaction(todo[i].signature, { maxSupportedTransactionVersion: 0 }); } catch {} }
+      }));
       todo.forEach((s, i) => {
         const tx = txs[i]; if (!tx) return;
         recentSeen.set(s.signature, null);
