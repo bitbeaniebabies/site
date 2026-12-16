@@ -88,8 +88,8 @@ g = await groupState(); check(!g.paused, 'resumed');
 // E) reprice when the amount moves > 5%
 await syncGuard(umi, cfg, { override: { ok: true, pause: false, reasons: [], amount: Math.round(g.amount * 1.5) } }); await sleep(2000);
 const g2 = await groupState(); check(g2.amount === Math.round(g.amount * 1.5), `repriced ${g.amount} -> ${g2.amount}`);
-const r = await syncGuard(umi, cfg, { override: { ok: true, pause: false, reasons: [], amount: Math.round(g2.amount * 1.02) } });
-check(r.action === 'none', 'no update for a 2% move');
+const r = await syncGuard(umi, cfg, { override: { ok: true, pause: false, reasons: [], amount: g2.amount } });
+check(r.action === 'none', 'no update when the amount is unchanged');
 // F) not enough tokens -> refused
 await syncGuard(umi, cfg, { override: { ok: true, pause: false, reasons: [], amount: 500_000 } }); await sleep(2000);
 let poor = false; try { await buyerMint(publicKey(g.destinationAta)); } catch { poor = true; }

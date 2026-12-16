@@ -1,10 +1,8 @@
 // $BEANIE mint payment: a second Candy Guard group "beanie" (token2022Payment) next to the 0.1 SOL "public" group.
-// The token price moves all the time, so the bot keeps the $BEANIE amount in line with 0.1 SOL minus a discount:
-//  - price = volume-weighted average of the last hour (12 x 5-minute candles of the biggest pool, GeckoTerminal)
-//  - cross-checked against Jupiter's live price; SOL/USD from Jupiter
-//  - the guard is only rewritten when the amount moves by more than 5% (each update is one small admin tx)
-//  - $BEANIE minting PAUSES (group start date pushed to 2099) only when the price data looks broken: sources more
-//    than 50% apart, pool under $5k, or no/stale price data for 15+ minutes. Normal volatility never pauses it.
+// Every minute the bot reads the LIVE price (biggest pool on DexScreener, SOL/USD from Jupiter) and sets the
+// $BEANIE amount to 0.1 SOL minus the discount, rounded up to whole thousands. The guard is rewritten only when
+// that rounded amount changes. $BEANIE minting PAUSES (group start date pushed to 2099) only when the price data
+// looks broken: Jupiter and DexScreener more than 50% apart, pool under $5k, or no price for 15+ minutes.
 // cfg.beanie = { mint, decimals, discount, dest: 'burn' | 'treasury', enabled }
 import { some, publicKey, dateTime, isSome, transactionBuilder } from '@metaplex-foundation/umi';
 import { fetchCandyGuard, updateCandyGuard } from '@metaplex-foundation/mpl-core-candy-machine';
@@ -13,7 +11,7 @@ import { LOCKED_UNTIL } from './guards.mjs';
 
 export const TOKEN_2022 = publicKey('TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb');
 const SOL_MINT = 'So11111111111111111111111111111111111111112';
-export const RULES = { maxSourceGap: 0.5, minLiqUsd: 5000, minUpdate: 0.05, maxCandleAgeMin: 15 };
+export const RULES = { maxSourceGap: 0.5, minLiqUsd: 5000, minUpdate: 0 };
 
 async function getJson(url) {
   const r = await fetch(url, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(15_000) });
@@ -38,36 +36,21 @@ export async function quote(cfg) {
   if (!main) { out.reasons.push('no pool found'); return out; }
   Object.assign(out, { pool: main.pairAddress, dex: main.dexId, liqUsd: main.liquidity?.usd || 0, mcUsd: main.marketCap || main.fdv || 0, dsUsd: Number(main.priceUsd), h1Pct: main.priceChange?.h1 ?? null });
 
-  const g = await getJson(`https://api.geckoterminal.com/api/v2/networks/solana/pools/${main.pairAddress}/ohlcv/minute?aggregate=5&limit=12&currency=usd&token=base`);
-  const c = (g?.data?.attributes?.ohlcv_list || []).map((r) => r.map(Number)).sort((x, y) => x[0] - y[0]); // oldest first
-  if (c.length < 9) { out.reasons.push('not enough price history'); return out; }
-  const ageMin = (Date.now() / 1000 - c[c.length - 1][0]) / 60;
-  let pv = 0, v = 0;
-  for (const [, , h, l, cl, vol] of c) { pv += ((h + l + cl) / 3) * vol; v += vol; }
-  out.avgUsd = v > 0 ? pv / v : c.reduce((s, r) => s + r[4], 0) / c.length;
-  out.hourAgoUsd = c[0][1];
-  out.lastCandleUsd = c[c.length - 1][4];
-
   const jp = await getJson(`https://lite-api.jup.ag/price/v3?ids=${CA},${SOL_MINT}`);
   out.jupUsd = Number(jp?.[CA]?.usdPrice);
   out.solUsd = Number(jp?.[SOL_MINT]?.usdPrice);
-  if (!(out.solUsd > 0) || !(out.jupUsd > 0)) { out.reasons.push('no live price from Jupiter'); return out; }
-  out.nowUsd = out.jupUsd;
+  if (!(out.solUsd > 0)) { out.reasons.push('no SOL price from Jupiter'); return out; }
+  if (!(out.dsUsd > 0)) { out.reasons.push('no live $BEANIE price'); return out; }
+  // live price = the biggest pool's price right now (DexScreener); Jupiter only as a sanity check
+  out.nowUsd = out.dsUsd;
 
-  // safety checks
-  if (ageMin > RULES.maxCandleAgeMin + 5) out.reasons.push(`price history is stale (${Math.round(ageMin)} min)`);
+  // pause ONLY for broken data, never for normal volatility (Woof)
   if (out.liqUsd < RULES.minLiqUsd) out.reasons.push(`pool too thin ($${Math.round(out.liqUsd)})`);
-  const gap = Math.abs(out.jupUsd / out.dsUsd - 1);
-  if (gap > RULES.maxSourceGap) out.reasons.push(`price sources disagree by ${Math.round(gap * 100)}%`);
-  out.swing = Math.max(Math.abs(out.nowUsd / out.hourAgoUsd - 1), Math.abs(out.nowUsd / out.avgUsd - 1), Math.abs((out.h1Pct ?? 0) / 100));
-  // no pause for normal volatility (Woof: memecoins swing anyway); swing is only logged
+  if (out.jupUsd > 0) { const gap = Math.abs(out.jupUsd / out.dsUsd - 1); if (gap > RULES.maxSourceGap) out.reasons.push(`price sources disagree by ${Math.round(gap * 100)}%`); }
 
   const targetUsd = cfg.priceSol * out.solUsd * (1 - (b.discount ?? 0.2));
   out.targetSol = cfg.priceSol * (1 - (b.discount ?? 0.2));
-  // Use the LOWER of the 1h average and the live price: after a dump the average is still high, and pricing off it
-  // would make $BEANIE mints much cheaper than planned. This way a $BEANIE mint is never more than the discount off.
-  out.priceUsedUsd = Math.min(out.avgUsd, out.nowUsd);
-  out.amount = niceAmount(targetUsd / out.priceUsedUsd);
+  out.amount = niceAmount(targetUsd / out.nowUsd);
   out.ok = true;
   out.pause = out.reasons.length > 0;
   return out;
@@ -114,9 +97,9 @@ export async function syncGuard(umi, cfg, { dry = false, log = console.log, over
   else if (!amount) action = 'none';
   else if (!cur) action = 'add';
   else if (cur.paused !== paused) action = paused ? 'pause' : 'resume';
-  else if (!paused && Math.abs(amount / cur.amount - 1) > RULES.minUpdate) action = 'reprice';
+  else if (!paused && amount !== cur.amount) action = 'reprice';
   else if (cur.destinationAta !== destAta(umi, cfg).toString()) action = 'redirect';
-  log(`[beanie] ${q.ok ? `avg $${q.avgUsd?.toPrecision(3)} now $${q.nowUsd?.toPrecision(3)} SOL $${q.solUsd?.toFixed(2)} swing ${Math.round((q.swing || 0) * 100)}% -> ${amount.toLocaleString('en-US')} BEANIE` : 'no quote'}` +
+  log(`[beanie] ${q.ok ? `live $${q.nowUsd?.toPrecision(3)} (jup $${q.jupUsd?.toPrecision(3)}) SOL $${q.solUsd?.toFixed(2)} -> ${amount.toLocaleString('en-US')} BEANIE` : 'no quote'}` +
     ` | guard: ${cur ? `${cur.amount.toLocaleString('en-US')}${cur.paused ? ' (paused)' : ''}` : 'no beanie group'} | ${paused ? 'PAUSE: ' + q.reasons.join('; ') : 'ok'} | action ${action}${dry ? ' (dry run)' : ''}`);
   if (action === 'none' || dry) return { q, cur, action };
 
