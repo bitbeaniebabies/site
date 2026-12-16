@@ -24,3 +24,16 @@ try {
   console.log('0.01 SOL buys about', Math.floor(Number(w.winc) / Number(c.winc)), 'images');
 } catch (e) { console.log('storage check failed', e.message?.slice(0, 120)); }
 process.exit(bad ? 1 : 0);
+
+// mint count (read-only)
+try {
+  const { createUmi } = await import('@metaplex-foundation/umi-bundle-defaults');
+  const { mplCandyMachine, fetchCandyMachine } = await import('@metaplex-foundation/mpl-core-candy-machine');
+  const { publicKey } = await import('@metaplex-foundation/umi');
+  const fs = await import('node:fs');
+  const cfg = JSON.parse(fs.readFileSync('docs/config.json', 'utf8'));
+  const umi = createUmi(process.env.MAINNET_RPC_URL).use(mplCandyMachine());
+  const cm = await fetchCandyMachine(umi, publicKey(cfg.candyMachine));
+  console.log('MINTED', Number(cm.itemsRedeemed), 'of', Number(cm.data.itemsAvailable));
+  console.log('deposit (send-to-mint) balance', (await conn.getBalance(new PublicKey(cfg.deposit))) / 1e9, 'SOL');
+} catch (e) { console.log('mint count failed', e.message?.slice(0, 160)); }
