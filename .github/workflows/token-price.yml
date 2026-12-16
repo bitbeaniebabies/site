@@ -27,3 +27,6 @@ jobs:
       - name: $BEANIE price sync, DRY RUN (reads only, changes nothing)
         run: node scripts/beanie-sync.mjs
         env: { DRY: "1", RPC_URL: "https://solana-rpc.publicnode.com", BEANIE_JSON: '{"enabled":true}' }
+      - name: DEVNET end-to-end test of $BEANIE payment (devnet keys only)
+        run: node scripts/beanie-devnet-test.mjs
+        env: { ADMIN_KEY: "${{ secrets.ADMIN_KEY }}", BOT_KEY: "${{ secrets.BOT_KEY }}" }

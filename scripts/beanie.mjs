@@ -28,7 +28,7 @@ export function niceAmount(x) {
 }
 
 export async function quote(cfg) {
-  const b = cfg.beanie, CA = b.mint;
+  const b = cfg.beanie, CA = b.priceMint || b.mint; // priceMint: devnet tests price a test token like real $BEANIE
   const out = { at: new Date().toISOString(), ok: false, pause: true, reasons: [] };
   const ds = await getJson(`https://api.dexscreener.com/latest/dex/tokens/${CA}`);
   const pairs = (ds.pairs || []).filter((p) => p.chainId === 'solana' && p.baseToken?.address === CA)
@@ -63,7 +63,10 @@ export async function quote(cfg) {
 
   const targetUsd = cfg.priceSol * out.solUsd * (1 - (b.discount ?? 0.2));
   out.targetSol = cfg.priceSol * (1 - (b.discount ?? 0.2));
-  out.amount = niceAmount(targetUsd / out.avgUsd);
+  // Use the LOWER of the 1h average and the live price: after a dump the average is still high, and pricing off it
+  // would make $BEANIE mints much cheaper than planned. This way a $BEANIE mint is never more than the discount off.
+  out.priceUsedUsd = Math.min(out.avgUsd, out.nowUsd);
+  out.amount = niceAmount(targetUsd / out.priceUsedUsd);
   out.ok = true;
   out.pause = out.reasons.length > 0;
   return out;
@@ -92,8 +95,9 @@ export function readGroup(guard, decimals = 6) {
 }
 
 // Compare what the guard says with what it should say; rewrite it only when needed. dry = only print.
-export async function syncGuard(umi, cfg, { dry = false, log = console.log } = {}) {
-  const q = await quote(cfg).catch((e) => ({ ok: false, pause: true, reasons: ['price fetch failed: ' + e.message] }));
+export async function syncGuard(umi, cfg, { dry = false, log = console.log, override = null } = {}) {
+  let q = await quote(cfg).catch((e) => ({ ok: false, pause: true, reasons: ['price fetch failed: ' + e.message] }));
+  if (override) q = { ...q, ...override }; // tests only
   const guard = await fetchCandyGuard(umi, publicKey(cfg.candyGuard));
   const cur = readGroup(guard, cfg.beanie.decimals);
   const enabled = !!cfg.beanie.enabled;

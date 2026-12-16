@@ -8,6 +8,7 @@ import { makeUmi, readConfig, RPC, sleep } from './common.mjs';
 import { analyze, syncHistory, MEMO_PREFIX, LAMPORTS } from '../lib/ledger.mjs';
 import { update, transfer, fetchAssetV1, fetchAssetsByCollection } from '@metaplex-foundation/mpl-core';
 import { revealList, revealSeed, mintNumberFromName } from './reveal.mjs';
+import { syncGuard, burnCollected } from './beanie.mjs';
 
 const cfg = readConfig();
 if (!cfg.ready) { console.log('Candy Machine not set up yet'); process.exit(0); }
@@ -169,6 +170,15 @@ async function mintFor(buyer) {
   console.log(new Date().toISOString(), 'minted', asset.publicKey.toString(), 'to', buyer);
 }
 
+// $BEANIE payment: keep the guard's $BEANIE amount in line with the 1h price (every 3 min), burn what was paid.
+let lastBean = 0;
+async function beanieTick() {
+  if (!cfg.beanie?.mint || !admin || Date.now() - lastBean < 3 * 60_000) return;
+  lastBean = Date.now();
+  await syncGuard(admin.umi, cfg);
+  await burnCollected(umi, conn, cfg);
+}
+
 let wake = null;
 if (hidden) { try { conn.onLogs(collectionPk, () => { if (wake) { const w = wake; wake = null; w(); } }, 'confirmed'); } catch (e) { console.log('no live feed, polling only'); } }
 const nap = (ms) => new Promise((r) => { const t = setTimeout(r, ms); wake = () => { clearTimeout(t); r(); }; });
@@ -201,6 +211,7 @@ while (Date.now() < until) {
   } catch (e) { console.log('loop error', e.message?.slice(0, 200)); }
   try { await finalizeLinks(); } catch (e) { console.log('finalize error', e.message?.slice(0, 120)); }
   try { await sweep(); } catch (e) { console.log('sweep failed', e.message?.slice(0, 160)); }
+  try { await beanieTick(); } catch (e) { console.log('[beanie] error', e.message?.slice(0, 160)); }
   if (hidden) await nap(3_000); else await sleep(10_000);
 }
 console.log('bot shift over');

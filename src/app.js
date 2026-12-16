@@ -1,9 +1,10 @@
 import { Buffer } from 'buffer';
 globalThis.Buffer = Buffer;
 import { createUmi } from '@metaplex-foundation/umi-bundle-defaults';
-import { generateSigner, some, publicKey, transactionBuilder, sol, lamports } from '@metaplex-foundation/umi';
+import { generateSigner, some, publicKey, transactionBuilder, sol, lamports, isSome } from '@metaplex-foundation/umi';
 import { walletAdapterIdentity } from '@metaplex-foundation/umi-signer-wallet-adapters';
-import { mplCandyMachine, mintV1, fetchCandyMachine } from '@metaplex-foundation/mpl-core-candy-machine';
+import { mplCandyMachine, mintV1, fetchCandyMachine, fetchCandyGuard } from '@metaplex-foundation/mpl-core-candy-machine';
+import { findAssociatedTokenPda } from '@metaplex-foundation/mpl-toolbox';
 import { mplCore, fetchAssetV1 } from '@metaplex-foundation/mpl-core';
 import { setComputeUnitLimit, setComputeUnitPrice, addMemo, transferSol, createAccount } from '@metaplex-foundation/mpl-toolbox';
 import { Connection, PublicKey, LAMPORTS_PER_SOL } from '@solana/web3.js';
@@ -109,6 +110,7 @@ function renderWallet() {
   $('walletBtn').textContent = wallet ? `${walletName} · ${short(wallet.publicKey.toString())}` : 'Connect wallet';
   $('mintBtn').textContent = !isOpen() ? 'Opening soon' : wallet ? 'Mint 1 Beanie · 0.1 SOL' : 'Connect wallet to mint';
   $('mintBtn').disabled = !isOpen();
+  renderBeanBtn();
 }
 // Before launch the machine is locked: no minting, and the send-to-mint address stays hidden.
 // Hidden mint: the Beanie goes to the holding wallet first, is revealed, then the bot sends it to you.
@@ -116,9 +118,110 @@ function holdingOwner() { return cfg.mode === 'hidden' && cfg.deposit ? { owner:
 function isOpen() { return cfg.network !== 'mainnet-beta' || (cfg.launched && (!cfg.launchAt || Date.now() >= Date.parse(cfg.launchAt))); }
 async function refreshBalance() {
   if (!wallet) return;
-  try { const b = await conn.getBalance(wallet.publicKey); $('bal').textContent = `Your balance: ${solFmt(b)} SOL`; } catch {}
+  try {
+    const b = await conn.getBalance(wallet.publicKey);
+    const t = beanOn() ? await beanBalance() : null;
+    $('bal').textContent = `Your balance: ${solFmt(b)} SOL` + (t != null ? ` · ${fmtInt(t)} $BEANIE` : '');
+  } catch {}
 }
 function setStatus(t, kind = '') { const s = $('status'); s.textContent = t; s.className = 'status ' + kind; }
+
+/* ---------- $BEANIE: live price ticker + pay with $BEANIE ---------- */
+// The amount in $BEANIE lives in the Candy Guard ("beanie" group). The bot keeps it equal to 0.1 SOL minus the
+// discount, using the 1-hour average price, and pauses the group when the price swings too hard.
+const TOKEN_2022 = 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb';
+const fmtInt = (n) => Math.floor(n).toLocaleString('en-US');
+const usd = (n) => !(n > 0) ? '–' : n >= 1e6 ? '$' + (n / 1e6).toFixed(2) + 'M' : n >= 1e3 ? '$' + Math.round(n / 1e3) + 'k' : n >= 1 ? '$' + n.toFixed(2) : '$' + n.toPrecision(3);
+let bean = null; // { amount, paused } from the guard
+const beanOn = () => !!(cfg.beanie?.enabled && cfg.beanie?.mint);
+async function refreshTicker() {
+  const ca = cfg.beanie?.mint || cfg.tokenCA;
+  if (!ca || !$('beanTicker')) return;
+  try {
+    const d = await fetch(`https://api.dexscreener.com/latest/dex/tokens/${ca}`).then((r) => r.json());
+    const p = (d.pairs || []).filter((x) => x.chainId === 'solana' && x.baseToken?.address === ca).sort((a, b) => (b.liquidity?.usd || 0) - (a.liquidity?.usd || 0))[0];
+    if (!p) return;
+    const h1 = p.priceChange?.h1;
+    $('tkPrice').textContent = usd(Number(p.priceUsd));
+    $('tkMc').textContent = usd(p.marketCap || p.fdv);
+    $('tkH1').textContent = h1 == null ? '–' : (h1 > 0 ? '+' : '') + h1.toFixed(1) + '%';
+    $('tkH1').className = h1 > 0 ? 'up' : h1 < 0 ? 'down' : '';
+    $('tkLink').href = p.url || `https://dexscreener.com/solana/${ca}`;
+    $('beanTicker').hidden = false;
+  } catch (e) { console.warn('ticker', e); }
+}
+async function refreshBean() {
+  if (location.hash.startsWith('#beanpreview')) { cfg.beanie = { mint: cfg.tokenCA, decimals: 6, discount: 0.2, enabled: true }; bean = { amount: 42100, paused: location.hash.includes('paused') }; renderWallet(); return; }
+  if (!beanOn() || !cfg.candyGuard) return;
+  try {
+    const g = await fetchCandyGuard(umi, publicKey(cfg.candyGuard));
+    const grp = g.groups.find((x) => x.label === 'beanie');
+    if (!grp || !isSome(grp.guards.token2022Payment)) { bean = null; }
+    else {
+      const t = grp.guards.token2022Payment.value;
+      bean = {
+        amount: Number(t.amount / 10n ** BigInt(cfg.beanie.decimals ?? 6)),
+        paused: isSome(grp.guards.startDate) && Number(grp.guards.startDate.value.date) * 1000 > Date.now(),
+        destinationAta: t.destinationAta,
+      };
+    }
+  } catch (e) { console.warn('beanie guard', e); }
+  renderBeanBtn();
+}
+function renderBeanBtn() {
+  const b = $('beanBtn'); if (!b) return;
+  if (!beanOn()) return; // live site before switch-on: keep the "coming soon" button
+  const off = Math.round(100 * (cfg.beanie.discount ?? 0.2));
+  $('beanPrice').hidden = !bean;
+  if (bean) { $('beanAmt').textContent = fmtInt(bean.amount) + ' $BEANIE'; $('beanOff').textContent = off + '% off'; }
+  b.classList.remove('soon'); b.classList.add('bean');
+  if (!bean) { b.textContent = 'Pay with $BEANIE · loading…'; b.disabled = true; return; }
+  if (bean.paused) { b.textContent = '$BEANIE paused · price moving fast'; b.disabled = true; b.classList.remove('bean'); b.classList.add('soon'); $('beanNote').textContent = 'The $BEANIE price moved more than 50% in the last hour, so paying in $BEANIE is paused until it calms down. Minting with SOL still works.'; return; }
+  b.classList.remove('soon'); b.disabled = !isOpen();
+  b.textContent = !isOpen() ? 'Opening soon' : wallet ? `Mint 1 Beanie · ${fmtInt(bean.amount)} $BEANIE` : 'Connect wallet to pay with $BEANIE';
+  $('beanNote').textContent = `The $BEANIE amount updates by itself from the 1-hour average price, so it always works out to about ${(cfg.priceSol * (1 - (cfg.beanie.discount ?? 0.2))).toFixed(2)} SOL.`;
+}
+function myBeanAta() {
+  return findAssociatedTokenPda(umi, { mint: publicKey(cfg.beanie.mint), owner: publicKey(wallet.publicKey.toString()), tokenProgramId: publicKey(TOKEN_2022) })[0];
+}
+async function beanBalance() {
+  try { const r = await conn.getTokenAccountBalance(new PublicKey(myBeanAta().toString())); return Number(r.value.uiAmount || 0); } catch { return 0; }
+}
+async function mintBean() {
+  if (!wallet) return openWalletMenu();
+  if (!cfg.ready || !isOpen() || !bean || bean.paused) return;
+  const btn = $('beanBtn'); btn.disabled = true;
+  try {
+    await refreshBean();
+    if (!bean || bean.paused) return;
+    const [have, solBal] = await Promise.all([beanBalance(), conn.getBalance(wallet.publicKey)]);
+    if (have < bean.amount) { setStatus(`You need ${fmtInt(bean.amount)} $BEANIE (you have ${fmtInt(have)}).`, 'warn'); return; }
+    if (solBal < 0.01 * LAMPORTS_PER_SOL) { setStatus('You also need about 0.01 SOL for network fees.', 'warn'); return; }
+    setStatus(`Approve the transaction in your wallet (${fmtInt(bean.amount)} $BEANIE)…`);
+    const asset = generateSigner(umi);
+    const builder = transactionBuilder()
+      .add(setComputeUnitLimit(umi, { units: 400_000 }))
+      .add(mintV1(umi, {
+        candyMachine: publicKey(cfg.candyMachine), asset, collection: publicKey(cfg.collection), ...holdingOwner(),
+        mintArgs: { token2022Payment: some({ mint: publicKey(cfg.beanie.mint), destinationAta: bean.destinationAta }) }, group: some('beanie'),
+      }));
+    const bh = await umi.rpc.getLatestBlockhash({ commitment: 'confirmed' });
+    let tx = builder.setBlockhash(bh).build(umi);
+    tx = await umi.identity.signTransaction(tx);
+    tx = await asset.signTransaction(tx);
+    setStatus('Sending…');
+    const sig = await umi.rpc.sendTransaction(tx, { skipPreflight: false, commitment: 'confirmed' });
+    const res = await umi.rpc.confirmTransaction(sig, { strategy: { type: 'blockhash', ...bh }, commitment: 'confirmed' });
+    if (res.value.err) throw new Error('Transaction failed on chain');
+    setStatus('Minted with $BEANIE! Unwrapping your Beanie. This takes about 5 to 10 seconds.', 'ok');
+    await reveal(asset.publicKey.toString());
+    refreshCounter(); refreshBalance(); loadRecent();
+  } catch (e) {
+    console.error(e);
+    const msg = String(e?.message || e);
+    setStatus(/reject|cancel|denied/i.test(msg) ? 'Mint cancelled in the wallet.' : 'Mint failed: ' + msg.slice(0, 140), 'warn');
+  } finally { renderBeanBtn(); }
+}
 
 /* ---------- counter ---------- */
 async function refreshCounter() {
@@ -485,6 +588,7 @@ async function pickRpc() {
   if ($('memoTest')) { $('memoTest').onclick = memoTest; $('payTest').onclick = payTest; $('signerTest').onclick = signerTest; $('tunedTest').onclick = tunedMintTest; }
   if ($('walletBtn')) $('walletBtn').onclick = () => wallet ? null : openWalletMenu();
   if (isMint) $('mintBtn').onclick = mint;
+  if ($('beanBtn')) $('beanBtn').onclick = mintBean;
   if ($('moreBtn')) $('moreBtn').onclick = () => { recentLimit = Math.min(recentLimit + 12, 60); $('moreBtn').disabled = true; loadRecent().finally(() => { $('moreBtn').disabled = false; }); };
   document.querySelectorAll('[data-close]').forEach((b) => b.onclick = () => { b.closest('.modal').hidden = true; });
   (async () => {
@@ -492,7 +596,7 @@ async function pickRpc() {
     renderRarity();
     if ($('wall')) { renderTeaser(); setupExampleSwipe(); setupHangTag(); }
     if (!isMint) return;
-    renderWallet(); setupTabs();
+    renderWallet(); setupTabs(); refreshTicker(); if (location.hash.startsWith('#beanpreview')) refreshBean(); setInterval(refreshTicker, 30000);
     if (!cfg.ready) setStatus('The test machine is still being set up. Check back in a few minutes.', 'warn');
     RPC = await pickRpc();
     if (!RPC) {
@@ -503,7 +607,7 @@ async function pickRpc() {
     }
     conn = new Connection(RPC, 'confirmed');
     umi = createUmi(RPC, 'confirmed').use(mplCandyMachine()).use(mplCore());
-    refreshCounter(); setupSend(); loadRecent();
+    refreshCounter(); setupSend(); loadRecent(); refreshBean(); setInterval(refreshBean, 60000);
     setInterval(refreshCounter, 30000); setInterval(loadRecent, 90000); setInterval(refreshBalance, 45000);
   })();
 }

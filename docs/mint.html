@@ -54,6 +54,19 @@ nav .wrap{display:flex;align-items:center;gap:20px;min-height:66px}
 .btn.sm{min-height:38px;font-size:14px;padding:0 14px;box-shadow:3px 3px 0 var(--edge)}
 .btn.soon{--c:transparent;color:var(--mute);border:2px dashed var(--line);box-shadow:none;cursor:not-allowed;width:100%}
 .btn.soon:hover{transform:none}
+.btn.bean{--c:#3ccf91;width:100%}
+.price.bean{margin-top:-6px;border-color:#1f6b4c;flex-wrap:wrap;gap:6px 10px}
+.price.bean b{margin-left:auto}
+.price.bean b{color:#a9f2cf;font-size:18px;white-space:nowrap}
+.price.bean span{white-space:nowrap}
+@media(max-width:420px){.price.bean b{font-size:15px}.off{margin-left:4px}}
+.off{font-style:normal;font-size:12.5px;background:#123d2c;color:#a9f2cf;border:1px solid #1f6b4c;border-radius:6px;padding:1px 7px;margin-left:6px}
+.ticker{margin-top:14px;background:var(--bg2);border:2px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;gap:6px}
+.ticker[hidden]{display:none}
+.tkrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font-weight:700;font-size:15px}
+.tkrow .live{width:8px;height:8px}
+.tkrow a{margin-left:auto;font-size:14px;color:var(--org)}
+#tkH1.up{color:var(--grn)}#tkH1.down{color:#ff8a9a}
 :focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .hero{padding:clamp(40px,7vw,96px) 0 clamp(40px,5vw,70px)}
 .hero .wrap{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(28px,5vw,70px);align-items:center}
@@ -285,9 +298,14 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
         <div class="count"><b id="minted">0</b><span>/ <span id="total">2,010</span> minted</span></div>
         <div class="barw"><div id="bar"></div></div>
         <div class="price"><span>Price</span><b>0.1 SOL</b></div>
+        <div class="price bean" id="beanPrice" hidden><span>or in $BEANIE <em class="off" id="beanOff">20% off</em></span><b id="beanAmt">…</b></div>
         <div class="stack">
           <button class="btn big" id="mintBtn">Connect wallet to mint</button>
-          <button class="btn soon" disabled>Pay with $BEANIE · coming soon</button>
+          <button class="btn soon" id="beanBtn" disabled>Pay with $BEANIE · coming soon</button>
+        </div>
+        <div class="ticker" id="beanTicker" hidden>
+          <div class="tkrow"><span class="live"></span><b>$BEANIE</b><span>Price <b id="tkPrice">–</b></span><span>MC <b id="tkMc">–</b></span><span>1h <b id="tkH1">–</b></span><a id="tkLink" href="#" target="_blank" rel="noopener">Chart</a></div>
+          <div class="small" id="beanNote">Live price, updates every 30 seconds.</div>
         </div>
         <div class="status" id="status" role="status"></div>
         <div class="small" id="bal"></div>
@@ -327,6 +345,6 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 /* header wallet button: hidden until a wallet is connected (connect happens in the mint card), then shows wallet + address */
 (()=>{const b=document.getElementById('walletBtn');if(!b)return;const f=()=>{b.hidden=b.textContent.trim()==='Connect wallet'};new MutationObserver(f).observe(b,{childList:true,characterData:true,subtree:true});f()})();
 </script>
-<script src="app.js?v=39"></script>
+<script src="app.js?v=40"></script>
 </body>
 </html>

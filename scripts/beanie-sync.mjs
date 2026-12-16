@@ -5,7 +5,7 @@ import { mplCandyMachine } from '@metaplex-foundation/mpl-core-candy-machine';
 import { makeUmi, readConfig, RPC } from './common.mjs';
 import { syncGuard, quote } from './beanie.mjs';
 const cfg = readConfig();
-cfg.beanie = { mint: cfg.tokenCA, decimals: 6, discount: 0.2, dest: 'burn', enabled: false, ...(cfg.beanie || {}), ...JSON.parse(process.env.BEANIE_JSON || '{}') };
+cfg.beanie = { mint: cfg.tokenCA, decimals: 6, discount: 0.2, dest: 'treasury', enabled: false, ...(cfg.beanie || {}), ...JSON.parse(process.env.BEANIE_JSON || '{}') };
 const dry = process.env.DRY !== '0';
 const q = await quote(cfg);
 console.log(JSON.stringify(q, null, 1));
