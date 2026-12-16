@@ -170,10 +170,10 @@ async function mintFor(buyer) {
   console.log(new Date().toISOString(), 'minted', asset.publicKey.toString(), 'to', buyer);
 }
 
-// $BEANIE payment: keep the guard's $BEANIE amount in line with the 1h price (every 3 min), burn what was paid.
+// $BEANIE payment: keep the guard's $BEANIE amount in line with the 1h price (every minute), burn what was paid.
 let lastBean = 0;
 async function beanieTick() {
-  if (!cfg.beanie?.mint || !admin || Date.now() - lastBean < 3 * 60_000) return;
+  if (!cfg.beanie?.mint || !admin || Date.now() - lastBean < 60_000) return;
   lastBean = Date.now();
   await syncGuard(admin.umi, cfg);
   await burnCollected(umi, conn, cfg);
