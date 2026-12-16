@@ -20,3 +20,10 @@ jobs:
           echo "POOL $P"
           curl -s --max-time 20 "https://api.geckoterminal.com/api/v2/networks/solana/pools/$P/ohlcv/minute?aggregate=5&limit=12&currency=usd&token=base" | jq -c '.data.attributes.ohlcv_list' | head -c 1500; echo
           curl -s --max-time 20 "https://api.dexscreener.com/latest/dex/pairs/solana/$P" | jq -c '.pairs[0] | {baseToken:.baseToken.symbol, quoteToken:.quoteToken.symbol, priceNative, priceUsd, chg:.priceChange, liq:.liquidity}'
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - run: npm ci --omit=dev
+      - name: $BEANIE price sync, DRY RUN (reads only, changes nothing)
+        run: node scripts/beanie-sync.mjs
+        env: { DRY: "1", RPC_URL: "https://solana-rpc.publicnode.com", BEANIE_JSON: '{"enabled":true}' }
