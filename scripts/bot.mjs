@@ -204,3 +204,4 @@ while (Date.now() < until) {
   if (hidden) await nap(3_000); else await sleep(10_000);
 }
 console.log('bot shift over');
+process.exit(0); // open sockets would otherwise keep the job alive until the timeout

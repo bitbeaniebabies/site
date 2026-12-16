@@ -5,12 +5,18 @@ on:
     - cron: "*/20 * * * *"
 permissions:
   contents: read
+  actions: write
 concurrency: { group: bot, cancel-in-progress: false }
 jobs:
   bot:
     runs-on: ubuntu-latest
     timeout-minutes: 70
     steps:
+      # GitHub's cron fires only a few times a day, so each shift queues the next one at once.
+      # The concurrency group makes it wait until this shift ends, so the bot runs back to back.
+      - name: Queue the next shift
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh workflow run bot.yml --repo "${{ github.repository }}" --ref main || echo "could not queue next shift"
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with: { ref: assets, path: enc }
