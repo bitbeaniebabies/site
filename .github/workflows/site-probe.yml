@@ -27,6 +27,14 @@ jobs:
               const st = await p.evaluate(() => ({ recent: (document.getElementById('recent')?.innerText || '').slice(0, 300), feed: (document.getElementById('feed')?.innerText || '').slice(0, 200), btn: document.getElementById('mintBtn')?.textContent, imgs: [...document.querySelectorAll('#recent img')].map((i) => i.src.slice(0,90) + ' w=' + i.naturalWidth + ' c=' + i.complete), v: [...document.scripts].map((x) => x.src).join(' ') }));
               console.log(T(), 'STATE', JSON.stringify(st));
             }
+            for (const [w,h,m] of [[1280,900,false],[390,844,true]]) {
+              await p.setViewport({ width: w, height: h, isMobile: m, deviceScaleFactor: 1 });
+              await new Promise((r) => setTimeout(r, 3000));
+              const el = await p.$('#recent');
+              await el.scrollIntoView(); await new Promise((r) => setTimeout(r, 4000));
+              const buf = await p.screenshot({ type: 'jpeg', quality: 45 });
+              console.log('SHOT' + w + ' ' + buf.toString('base64'));
+            }
             await b.close();
           })();
           JS
