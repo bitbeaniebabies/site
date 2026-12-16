@@ -10,14 +10,16 @@ import { Connection, PublicKey, LAMPORTS_PER_SOL } from '@solana/web3.js';
 import QRCode from 'qrcode';
 import { analyze, syncHistory } from '../lib/ledger.mjs';
 
-const RPC = 'https://solana-rpc.publicnode.com'; // free, browser-friendly; api.mainnet-beta.solana.com returns 403 to many visitors
+// free browser RPCs, tried in order; some networks block one or the other, so the first that answers wins
+const RPCS = ['https://solana-rpc.publicnode.com', 'https://api.mainnet-beta.solana.com'];
+let RPC = RPCS[0];
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const short = (a) => a ? a.slice(0, 4) + '…' + a.slice(-4) : '';
 const solFmt = (l) => (l / LAMPORTS_PER_SOL).toLocaleString(undefined, { maximumFractionDigits: 4 });
 const ago = (t) => { if (!t) return ''; const s = Math.max(0, Date.now() / 1000 - t); return s < 60 ? 'just now' : s < 3600 ? Math.floor(s / 60) + ' min ago' : s < 86400 ? Math.floor(s / 3600) + ' h ago' : Math.floor(s / 86400) + ' d ago'; };
 const TIER_COL = { Grail: '#e4313b', Rare: '#8a4dff', Uncommon: '#1f9e72', Common: '#6f5f86' };
-const conn = new Connection(RPC, 'confirmed');
+let conn = new Connection(RPC, 'confirmed');
 let umi = createUmi(RPC, 'confirmed').use(mplCandyMachine()).use(mplCore());
 let cfg = {}, site = {}, wallet = null, walletName = '';
 const metaCache = new Map();
@@ -458,6 +460,18 @@ function renderRarity() {
   }).join('');
 }
 
+async function pickRpc() {
+  for (const u of RPCS) {
+    try {
+      const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 5000);
+      const r = await fetch(u, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"jsonrpc":"2.0","id":1,"method":"getSlot"}', signal: ctl.signal });
+      clearTimeout(t);
+      if (r.ok && (await r.json()).result) return u;
+    } catch {}
+  }
+  return null;
+}
+
 /* ---------- boot ---------- */
 {
   const isMint = !!$('mintBtn');
@@ -473,7 +487,16 @@ function renderRarity() {
     if (!isMint) return;
     renderWallet(); setupTabs();
     if (!cfg.ready) setStatus('The test machine is still being set up. Check back in a few minutes.', 'warn');
-    refreshCounter(); setupSend(); setTimeout(loadRecent, 4000);
+    RPC = await pickRpc();
+    if (!RPC) {
+      const msg = '<li class="muted">Can\'t reach the Solana network from this connection right now. Try again in a minute, turn off VPN or ad blocker, or use mobile data.</li>';
+      if ($('feed')) $('feed').innerHTML = msg; if ($('recent')) $('recent').innerHTML = '<p class="muted">Can\'t reach the Solana network from this connection right now. Try again in a minute.</p>';
+      setStatus('Can\'t reach the Solana network from this connection. Sending SOL to the mint address still works.', 'warn');
+      RPC = RPCS[0];
+    }
+    conn = new Connection(RPC, 'confirmed');
+    umi = createUmi(RPC, 'confirmed').use(mplCandyMachine()).use(mplCore());
+    refreshCounter(); setupSend(); loadRecent();
     setInterval(refreshCounter, 30000); setInterval(loadRecent, 90000); setInterval(refreshBalance, 45000);
   })();
 }
