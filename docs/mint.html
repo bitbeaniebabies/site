@@ -345,6 +345,6 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 /* header wallet button: hidden until a wallet is connected (connect happens in the mint card), then shows wallet + address */
 (()=>{const b=document.getElementById('walletBtn');if(!b)return;const f=()=>{b.hidden=b.textContent.trim()==='Connect wallet'};new MutationObserver(f).observe(b,{childList:true,characterData:true,subtree:true});f()})();
 </script>
-<script src="app.js?v=41"></script>
+<script src="app.js?v=42"></script>
 </body>
 </html>

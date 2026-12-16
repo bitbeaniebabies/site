@@ -182,7 +182,12 @@ function myBeanAta() {
   return findAssociatedTokenPda(umi, { mint: publicKey(cfg.beanie.mint), owner: publicKey(wallet.publicKey.toString()), tokenProgramId: publicKey(TOKEN_2022) })[0];
 }
 async function beanBalance() {
-  try { const r = await conn.getTokenAccountBalance(new PublicKey(myBeanAta().toString())); return Number(r.value.uiAmount || 0); } catch { return 0; }
+  // publicnode refuses getTokenAccountBalance ("indexed request"), so read the token account itself:
+  // the amount is a u64 at byte 64 (same layout for Token-2022). No account = 0.
+  const acc = await conn.getAccountInfo(new PublicKey(myBeanAta().toString()));
+  if (!acc) return 0;
+  const raw = new DataView(acc.data.buffer, acc.data.byteOffset + 64, 8).getBigUint64(0, true);
+  return Number(raw) / 10 ** (cfg.beanie.decimals ?? 6);
 }
 async function mintBean() {
   if (!wallet) return openWalletMenu();
