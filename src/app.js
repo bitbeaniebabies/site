@@ -179,7 +179,7 @@ function renderBeanBtn() {
   if (bean.paused) { b.textContent = '$BEANIE paused · price moving fast'; b.disabled = true; b.classList.remove('bean'); b.classList.add('soon'); $('beanNote').textContent = 'The $BEANIE price moved more than 50% in the last hour, so paying in $BEANIE is paused until it calms down. Minting with SOL still works.'; return; }
   b.classList.remove('soon'); b.disabled = !isOpen();
   b.textContent = !isOpen() ? 'Opening soon' : wallet ? `Mint 1 Beanie · ${fmtInt(bean.amount)} $BEANIE` : 'Connect wallet to pay with $BEANIE';
-  $('beanNote').textContent = `The $BEANIE amount updates by itself from the 1-hour average price, so it always works out to about ${(cfg.priceSol * (1 - (cfg.beanie.discount ?? 0.2))).toFixed(2)} SOL.`;
+  $('beanNote').textContent = `Pay with $BEANIE and save ${off}%. The token amount follows the live price.`;
 }
 function myBeanAta() {
   return findAssociatedTokenPda(umi, { mint: publicKey(cfg.beanie.mint), owner: publicKey(wallet.publicKey.toString()), tokenProgramId: publicKey(TOKEN_2022) })[0];
