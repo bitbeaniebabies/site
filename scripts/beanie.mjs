@@ -20,10 +20,11 @@ async function getJson(url) {
   if (!r.ok) throw new Error(`${r.status} from ${new URL(url).host}`);
   return r.json();
 }
-// 3 significant figures, rounded UP so the discount never gets bigger than planned (38,153 -> 38,200)
+// Round UP to a clean number (Woof: "like 48000 or 57000"): whole thousands from 10,000 up.
+// Smaller amounts (only if $BEANIE pumps ~4x+) round up to hundreds / tens so a mint never costs >10% extra.
 export function niceAmount(x) {
   if (!(x > 0) || !isFinite(x)) return 0;
-  const step = 10 ** Math.max(0, Math.floor(Math.log10(x)) - 2);
+  const step = x >= 10_000 ? 1000 : x >= 1000 ? 100 : x >= 100 ? 10 : 1;
   return Math.ceil(x / step) * step;
 }
 
