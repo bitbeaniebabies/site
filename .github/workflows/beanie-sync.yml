@@ -3,12 +3,13 @@ on:
   workflow_dispatch:
     inputs:
       dry: { description: "1 = only print (safe). 0 = really update the Candy Guard", default: "1" }
+      loop: { description: "keep checking every minute for this many minutes", default: "0" }
       beanie: { description: "JSON override for cfg.beanie, e.g. {\"enabled\":true}", default: "{}" }
 permissions: { contents: read }
 jobs:
   sync:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -18,5 +19,7 @@ jobs:
         env:
           DRY: ${{ inputs.dry }}
           BEANIE_JSON: ${{ inputs.beanie }}
+          LOOP_MIN: ${{ inputs.loop }}
+          RPC_URL_2: ${{ secrets.MAINNET_RPC_URL_2 }}
           RPC_URL: ${{ secrets.MAINNET_RPC_URL }}
           ADMIN_KEY: ${{ inputs.dry == '0' && secrets.MAINNET_ADMIN_KEY || '' }}

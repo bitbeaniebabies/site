@@ -12,5 +12,12 @@
   "candyGuard": "9GaekAPKC1mprJxqUSXTK7cDLXMrziJRunMgasEJE9qz",
   "ready": true,
   "launched": true,
-  "tokenCA": "jHT5o1s9yMBgjfeGEUAsVxfmLDN6YBKtTL5eMJCpump"
+  "tokenCA": "jHT5o1s9yMBgjfeGEUAsVxfmLDN6YBKtTL5eMJCpump",
+  "beanie": {
+    "mint": "jHT5o1s9yMBgjfeGEUAsVxfmLDN6YBKtTL5eMJCpump",
+    "decimals": 6,
+    "discount": 0.2,
+    "dest": "treasury",
+    "enabled": true
+  }
 }

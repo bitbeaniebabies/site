@@ -11,3 +11,7 @@ const q = await quote(cfg);
 console.log(JSON.stringify(q, null, 1));
 const umi = dry ? createUmi(RPC, 'confirmed').use(mplCandyMachine()) : makeUmi('ADMIN_KEY').umi;
 await syncGuard(umi, cfg, { dry });
+// LOOP_MIN: keep syncing every minute (bridges the gap until the next bot shift runs the same check)
+const until = Date.now() + Number(process.env.LOOP_MIN || 0) * 60_000;
+while (Date.now() < until) { await new Promise((r) => setTimeout(r, 60_000)); try { await syncGuard(umi, cfg, { dry }); } catch (e) { console.log('[beanie] error', e.message?.slice(0, 160)); } }
+process.exit(0);
