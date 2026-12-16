@@ -1,0 +1,32 @@
+name: Probe live site in Chrome (read-only)
+on:
+  workflow_dispatch:
+    inputs: { page: { description: "page", required: false, default: "mint.html" } }
+permissions: { contents: read }
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - run: npm i puppeteer@23 --silent
+      - run: |
+          cat > p.cjs <<'JS'
+          const puppeteer = require('puppeteer');
+          (async () => {
+            const b = await puppeteer.launch({ args: ['--no-sandbox'] });
+            const p = await b.newPage();
+            const t0 = Date.now(); const T = () => ((Date.now() - t0) / 1000).toFixed(1) + 's';
+            p.on('console', (m) => console.log(T(), 'console', m.type(), m.text().slice(0, 300)));
+            p.on('pageerror', (e) => console.log(T(), 'pageerror', e.message.slice(0, 300)));
+            p.on('requestfailed', (r) => console.log(T(), 'reqfail', r.url().slice(0, 120), r.failure()?.errorText));
+            p.on('response', (r) => { if (r.status() >= 400 || /publicnode|solana|arweave|turbo/.test(r.url())) console.log(T(), 'resp', r.status(), r.request().method(), r.url().slice(0, 120)); });
+            await p.goto('https://bitbeaniebabies.com/' + process.env.PAGE + '?probe=' + Date.now(), { waitUntil: 'domcontentloaded' });
+            for (const s of [10, 25, 45, 70]) {
+              await new Promise((r) => setTimeout(r, (s - (Date.now() - t0) / 1000) * 1000));
+              const st = await p.evaluate(() => ({ recent: (document.getElementById('recent')?.innerText || '').slice(0, 300), feed: (document.getElementById('feed')?.innerText || '').slice(0, 200), btn: document.getElementById('mintBtn')?.textContent, v: [...document.scripts].map((x) => x.src).join(' ') }));
+              console.log(T(), 'STATE', JSON.stringify(st));
+            }
+            await b.close();
+          })();
+          JS
+          PAGE="${{ inputs.page }}" node p.cjs
