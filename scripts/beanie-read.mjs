@@ -10,4 +10,5 @@ const g = await fetchCandyGuard(umi, publicKey(cfg.candyGuard));
 console.log('groups', g.groups.map((x) => x.label).join(','));
 console.log('beanie', JSON.stringify(readGroup(g)));
 const ata = destAta(umi, cfg).toString();
-try { const b = await new Connection(RPC).getTokenAccountBalance(new PublicKey(ata)); console.log('treasury BEANIE', ata, b.value.uiAmountString); } catch (e) { console.log('treasury ATA', ata, 'not found'); }
+const info = await new Connection(RPC).getAccountInfo(new PublicKey(ata)).catch((e) => 'ERR ' + e.message); console.log('treasury ATA', ata, info === null ? 'MISSING' : typeof info === 'string' ? info : 'exists, owner ' + info.owner.toBase58() + ' len ' + info.data.length);
+const toks = await new Connection(RPC).getParsedTokenAccountsByOwner(new PublicKey(cfg.treasury), { mint: new PublicKey(cfg.beanie.mint) }).catch((e) => ({ value: 'ERR ' + e.message })); console.log('treasury BEANIE accounts', JSON.stringify(toks.value?.map?.((a) => [a.pubkey.toBase58(), a.account.data.parsed.info.tokenAmount.uiAmountString]) ?? toks.value));
