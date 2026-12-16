@@ -94,10 +94,15 @@ export function readGroup(guard, decimals = 6) {
   return { amount, paused, destinationAta: g.guards.token2022Payment.value.destinationAta.toString() };
 }
 
+let lastGoodQuote = Date.now();
 // Compare what the guard says with what it should say; rewrite it only when needed. dry = only print.
 export async function syncGuard(umi, cfg, { dry = false, log = console.log, override = null } = {}) {
   let q = await quote(cfg).catch((e) => ({ ok: false, pause: true, reasons: ['price fetch failed: ' + e.message] }));
   if (override) q = { ...q, ...override }; // tests only
+  // one failed price fetch (e.g. a rate limit) should not pause $BEANIE minting: hold the current price for up to
+  // 15 minutes, and only pause if the price stays unknown longer than that
+  if (q.ok) lastGoodQuote = Date.now();
+  else if (cfg.beanie.enabled && Date.now() - lastGoodQuote < 15 * 60_000) { log(`[beanie] no quote (${q.reasons.join('; ')}), keeping the current price for now`); return { q, cur: null, action: 'hold' }; }
   const guard = await fetchCandyGuard(umi, publicKey(cfg.candyGuard));
   const cur = readGroup(guard, cfg.beanie.decimals);
   const enabled = !!cfg.beanie.enabled;

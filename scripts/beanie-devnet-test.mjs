@@ -63,7 +63,7 @@ async function buyerMint(destinationAta) {
 }
 
 // A) add group from the live $BEANIE price (force "not paused" so the test runs even if the market is wild)
-const r1 = await syncGuard(umi, cfg, { override: { pause: false, reasons: [] } });
+const r1 = await syncGuard(umi, cfg, { override: { ok: true, pause: false, reasons: [] } });
 await sleep(2000);
 let g = await groupState();
 check(g && g.amount === r1.q.amount && !g.paused, `group added: ${g?.amount} test-BEANIE (quote ${r1.q.amount}), not paused`);
@@ -78,20 +78,20 @@ check(Math.abs(tAfter - tBefore - g.amount) < 1e-6, `treasury received ${tAfter 
 const asset = await fetchAssetV1(umi, a1);
 check(asset.owner.toString() === cfg.deposit, 'asset went to the holding wallet (bot reveals + delivers)');
 // C) pause: mint must fail
-await syncGuard(umi, cfg, { override: { pause: true, reasons: ['test swing'] } }); await sleep(2000);
+await syncGuard(umi, cfg, { override: { ok: true, pause: true, reasons: ['test swing'] } }); await sleep(2000);
 g = await groupState(); check(g.paused, 'paused after a big swing');
 let blocked = false; try { await buyerMint(publicKey(g.destinationAta)); } catch (e) { blocked = true; console.log('  mint refused:', e.message.split('\n')[0].slice(0, 120)); }
 check(blocked, 'mint refused while paused');
 // D) resume
-await syncGuard(umi, cfg, { override: { pause: false, reasons: [] } }); await sleep(2000);
+await syncGuard(umi, cfg, { override: { ok: true, pause: false, reasons: [] } }); await sleep(2000);
 g = await groupState(); check(!g.paused, 'resumed');
 // E) reprice when the amount moves > 5%
-await syncGuard(umi, cfg, { override: { pause: false, reasons: [], amount: Math.round(g.amount * 1.5) } }); await sleep(2000);
+await syncGuard(umi, cfg, { override: { ok: true, pause: false, reasons: [], amount: Math.round(g.amount * 1.5) } }); await sleep(2000);
 const g2 = await groupState(); check(g2.amount === Math.round(g.amount * 1.5), `repriced ${g.amount} -> ${g2.amount}`);
-const r = await syncGuard(umi, cfg, { override: { pause: false, reasons: [], amount: Math.round(g2.amount * 1.02) } });
+const r = await syncGuard(umi, cfg, { override: { ok: true, pause: false, reasons: [], amount: Math.round(g2.amount * 1.02) } });
 check(r.action === 'none', 'no update for a 2% move');
 // F) not enough tokens -> refused
-await syncGuard(umi, cfg, { override: { pause: false, reasons: [], amount: 500_000 } }); await sleep(2000);
+await syncGuard(umi, cfg, { override: { ok: true, pause: false, reasons: [], amount: 500_000 } }); await sleep(2000);
 let poor = false; try { await buyerMint(publicKey(g.destinationAta)); } catch { poor = true; }
 check(poor, 'mint refused when the buyer has too few tokens');
 // G) switch off removes the group, others stay
