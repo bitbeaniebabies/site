@@ -23,7 +23,6 @@ try {
   const [w] = await t.getWincForToken({ tokenAmount: 10_000_000 }).then((x) => [x]);
   console.log('0.01 SOL buys about', Math.floor(Number(w.winc) / Number(c.winc)), 'images');
 } catch (e) { console.log('storage check failed', e.message?.slice(0, 120)); }
-process.exit(bad ? 1 : 0);
 
 // mint count (read-only)
 try {
@@ -37,3 +36,4 @@ try {
   console.log('MINTED', Number(cm.itemsRedeemed), 'of', Number(cm.data.itemsAvailable));
   console.log('deposit (send-to-mint) balance', (await conn.getBalance(new PublicKey(cfg.deposit))) / 1e9, 'SOL');
 } catch (e) { console.log('mint count failed', e.message?.slice(0, 160)); }
+process.exit(bad ? 1 : 0);
