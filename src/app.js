@@ -41,6 +41,10 @@ function oddsPct(type, v) {
   if (p == null) return '';
   return ` <em>${p < 1 ? p.toFixed(1) : Math.round(p)}%</em>`;
 }
+function sealedCard(extra = '') {
+  return `<article class="card sealed"><div class="ph"><div class="sealbox"><img src="heart-logo.png" alt=""><b>Opening the box…</b><span>Revealed in a moment</span></div></div>
+  <div class="body"><h3>Sealed bitBeanie</h3>${extra}</div></article>`;
+}
 function card(m, img, extra = '') {
   const id = m.x_bitbeanie?.beanie_id || m.beanie;
   const c = site.catalog?.[id] || {};
@@ -304,11 +308,14 @@ async function loadRecent() {
         if (!assetCache.has(x.addr)) assetCache.set(x.addr, fetchAssetV1(umi, publicKey(x.addr)).catch((e) => { assetCache.delete(x.addr); throw e; }));
         const a = await assetCache.get(x.addr);
         if (cfg.placeholder && a.uri === cfg.placeholder) assetCache.delete(x.addr); // still sealed: look again next time
+        const by = `<div class="minted-by">${cfg.placeholder && a.uri === cfg.placeholder ? 'Just minted' : 'Owner ' + esc(short(a.owner.toString()))} · ${esc(x.via)} · ${ago(x.time)}</div>`;
+        if (cfg.placeholder && a.uri === cfg.placeholder) return sealedCard(by);
         const m = await meta(a.uri);
-        return card(m, m.image, `<div class="minted-by">Owner ${esc(short(a.owner.toString()))} · ${esc(x.via)} · ${ago(x.time)}</div>`);
+        return card(m, m.image, by);
       } catch { return ''; }
     }))).filter(Boolean);
     $('recent').innerHTML = cards.join('');
+    if (cards.some((c) => c.includes('card sealed'))) { clearTimeout(loadRecent.t); loadRecent.t = setTimeout(loadRecent, 10000); } // look again soon until revealed
     if ($('moreBtn')) $('moreBtn').hidden = assets.length < recentLimit || recentLimit >= 60;
   } catch (e) { console.warn('recent', e); }
 }
