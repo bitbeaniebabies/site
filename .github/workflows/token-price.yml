@@ -12,3 +12,11 @@ jobs:
           curl -s --max-time 20 "https://api.dexscreener.com/latest/dex/tokens/$CA" | jq -c '.pairs[]? | {dex:.dexId, priceUsd, priceNative, mc:.marketCap, fdv, liq:.liquidity.usd, vol24:.volume.h24, chg24:.priceChange.h24}' | head -5
           echo "JUP"; curl -s --max-time 20 "https://lite-api.jup.ag/price/v3?ids=$CA,So11111111111111111111111111111111111111112" | head -c 600; echo
           echo "PUMP"; curl -s --max-time 20 "https://frontend-api-v3.pump.fun/coins/$CA" | jq -c '{name,symbol,usd_market_cap,market_cap,complete,raydium_pool,total_supply}' 2>/dev/null | head -c 400; echo
+          echo "MINT ACCOUNT"
+          curl -s --max-time 20 https://solana-rpc.publicnode.com -H 'content-type: application/json' -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"getAccountInfo\",\"params\":[\"$CA\",{\"encoding\":\"jsonParsed\"}]}" | jq -c '.result.value | {owner, program:.data.program, decimals:.data.parsed.info.decimals, supply:.data.parsed.info.supply, mintAuth:.data.parsed.info.mintAuthority, freeze:.data.parsed.info.freezeAuthority, ext:[.data.parsed.info.extensions[]?.extension]}'
+          echo "GECKO POOLS"
+          curl -s --max-time 20 "https://api.geckoterminal.com/api/v2/networks/solana/tokens/$CA/pools?page=1" | jq -c '.data[:3][] | {id:.id, name:.attributes.name, dex:.relationships.dex.data.id, base:.relationships.base_token.data.id, quote:.relationships.quote_token.data.id, liq:.attributes.reserve_in_usd}'
+          P=$(curl -s --max-time 20 "https://api.dexscreener.com/latest/dex/tokens/$CA" | jq -r '[.pairs[]|select(.dexId=="pumpswap")][0].pairAddress')
+          echo "POOL $P"
+          curl -s --max-time 20 "https://api.geckoterminal.com/api/v2/networks/solana/pools/$P/ohlcv/minute?aggregate=5&limit=12&currency=usd&token=base" | jq -c '.data.attributes.ohlcv_list' | head -c 1500; echo
+          curl -s --max-time 20 "https://api.dexscreener.com/latest/dex/pairs/solana/$P" | jq -c '.pairs[0] | {baseToken:.baseToken.symbol, quoteToken:.quoteToken.symbol, priceNative, priceUsd, chg:.priceChange, liq:.liquidity}'
