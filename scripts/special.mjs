@@ -101,10 +101,23 @@ const st = await storageCost([`${DIR}/${ID}.png`]);
 const cost = (await rent(400)) + st.lamports + TX_FEE;
 console.log('storage', st.note);
 console.log('COST mint ~', cost / 1e9, 'SOL (asset rent + fees' + (st.lamports ? ' + storage top-up' : '') + ')', bal >= cost + 5_000_000 ? 'OK' : 'ADMIN NEEDS MORE SOL');
-const img = await put(`${DIR}/${ID}.png`, 'image/png');
-meta.image = img; meta.properties.files = [{ uri: img, type: 'image/png' }];
-const tmp = `/tmp/${ID}.json`; fs.writeFileSync(tmp, JSON.stringify(meta));
-const uri = await put(tmp, 'application/json');
+// upload image + JSON first, then wait for arweave.net to serve BOTH at the same time (halves the wait)
+let img, uri;
+if (DRY) {
+  img = await put(`${DIR}/${ID}.png`, 'image/png');
+  meta.image = img; meta.properties.files = [{ uri: img, type: 'image/png' }];
+  const tmp = `/tmp/${ID}.json`; fs.writeFileSync(tmp, JSON.stringify(meta));
+  uri = await put(tmp, 'application/json');
+} else {
+  turbo ||= turboClient(process.env.ADMIN_KEY.trim(), process.env.RPC_URL);
+  const imgId = (await upload(`${DIR}/${ID}.png`, 'image/png', [{ name: 'Collection', value: NAME }])).split('/').pop();
+  img = 'https://arweave.net/' + imgId;
+  meta.image = img; meta.properties.files = [{ uri: img, type: 'image/png' }];
+  const tmp = `/tmp/${ID}.json`; fs.writeFileSync(tmp, JSON.stringify(meta));
+  const jsonId = (await upload(tmp, 'application/json', [{ name: 'Collection', value: NAME }])).split('/').pop();
+  console.log('uploaded', img, 'and https://arweave.net/' + jsonId, '- waiting for arweave.net to serve both');
+  [, uri] = await Promise.all([arweaveReady(imgId), arweaveReady(jsonId)]);
+}
 console.log('NFT info', JSON.stringify(meta, null, 1));
 console.log('to wallet', OWNER || '(not given)');
 if (DRY) process.exit(0);
