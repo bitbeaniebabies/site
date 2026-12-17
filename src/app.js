@@ -625,15 +625,26 @@ async function lookupWallet(addr) {
     if (!holdIndex) holdIndex = await fetch('assets.json', { cache: 'no-store' }).then((r) => r.json()).catch(() => ({ assets: [] }));
     const ids = [...new Set([...(holdIndex.assets || []), ...(await newMintsSince(holdIndex.until).catch(() => []))])];
     const mine = [];
-    for (let i = 0; i < ids.length; i += 100) {
-      const chunk = ids.slice(i, i + 100);
-      const infos = await conn.getMultipleAccountsInfo(chunk.map((x) => new PublicKey(x)));
-      infos.forEach((inf, j) => {
-        if (!inf || inf.owner.toString() !== CORE_ID) return;
-        const a = readCoreAsset(inf.data);
-        if (a && a.owner === addr && a.coll === cfg.collection) mine.push({ ...a, addr: chunk[j] });
-      });
-    }
+    // the free RPC takes at most 10 accounts per request: 6 requests at a time
+    const chunks = []; for (let i = 0; i < ids.length; i += 10) chunks.push(ids.slice(i, i + 10));
+    let next = 0, done = 0;
+    const getInfos = async (chunk) => {
+      const keys = chunk.map((x) => new PublicKey(x));
+      for (let t = 0; t < 3; t++) { try { return await conn.getMultipleAccountsInfo(keys); } catch (e) { if (t === 2) throw e; await new Promise((r) => setTimeout(r, 600 * (t + 1))); } }
+    };
+    await Promise.all(Array.from({ length: 6 }, async () => {
+      while (next < chunks.length) {
+        const chunk = chunks[next++];
+        const infos = await getInfos(chunk);
+        infos.forEach((inf, j) => {
+          if (!inf || inf.owner.toString() !== CORE_ID) return;
+          const a = readCoreAsset(inf.data);
+          if (a && a.owner === addr && a.coll === cfg.collection) mine.push({ ...a, addr: chunk[j] });
+        });
+        done += chunk.length;
+        const l = $('holdOut').querySelector('.loading'); if (l) l.textContent = `Looking through all the Beanies… ${done.toLocaleString()} of ${ids.length.toLocaleString()}`;
+      }
+    }));
     const who = addr === ME_ESCROW ? 'Magic Eden\'s escrow' : short(addr);
     if (!mine.length) {
       holdMsg(`<div class="empty"><h3>No Beanies in ${esc(who)} right now</h3><p class="muted">Checked all ${ids.length.toLocaleString()} minted Beanies. If you just minted, give it a minute and look again.</p></div>${holdTips(0)}`);
