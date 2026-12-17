@@ -1,20 +1,31 @@
 name: Holder lookup index (assets.json)
+# Keeps docs/assets.json (every Beanie + its owner) fresh for the Find My Beanies page:
+# refreshes every 5 minutes during a ~55 min shift, commits only when something changed,
+# then queues the next shift (cron alone fires too rarely). To stop: disable this workflow.
 on:
   workflow_dispatch:
   schedule: [{ cron: "17 */2 * * *" }]
-permissions: { contents: write }
+permissions: { contents: write, actions: write }
 concurrency: { group: holder-index, cancel-in-progress: false }
 jobs:
   index:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 70
     steps:
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh workflow run holder-index.yml --repo "${{ github.repository }}" --ref main || echo "could not queue next shift"
       - uses: actions/checkout@v4
       - env: { MAINNET_RPC_URL: "${{ secrets.MAINNET_RPC_URL }}" }
-        run: node scripts/holder-index.mjs
-      - run: |
+        run: |
           git config user.name bitBeanieBabies; git config user.email noreply@bitbeaniebabies.com
-          git add docs/assets.json
-          git diff --cached --quiet && exit 0
-          git commit -m "holder index: update assets.json"
-          for i in 1 2 3; do git pull --rebase -q && git push && exit 0; sleep 5; done; exit 1
+          end=$(( $(date +%s) + 55*60 ))
+          while [ $(date +%s) -lt $end ]; do
+            git pull -q --rebase || true
+            node scripts/holder-index.mjs || echo "index failed, retry next round"
+            git add docs/assets.json
+            if ! git diff --cached --quiet; then
+              git commit -q -m "holder index: update assets.json"
+              git push -q || { git pull -q --rebase && git push -q; } || echo "push failed"
+            fi
+            sleep 300
+          done

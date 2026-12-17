@@ -582,29 +582,23 @@ function readCoreAsset(d) {
   const ul = dv.getUint32(o, true); o += 4; const uri = new TextDecoder().decode(d.subarray(o, o + ul));
   return { owner, coll, name, uri };
 }
+// Mints newer than the index: few, so read them slowly (2 at a time, at most 25) to stay under the free RPC's limits.
 async function newMintsSince(until) {
-  const out = [];
-  let before;
-  for (let round = 0; round < 3; round++) {
-    const sigs = (await conn.getSignaturesForAddress(new PublicKey(cfg.collection), { until: until || undefined, before, limit: 1000 })).filter((s) => !s.err);
-    const todo = sigs.filter((s) => !recentSeen.has(s.signature));
-    const txs = new Array(todo.length).fill(null); let next = 0;
-    await Promise.all(Array.from({ length: 6 }, async () => {
-      while (next < todo.length) { const i = next++; try { txs[i] = await conn.getParsedTransaction(todo[i].signature, { maxSupportedTransactionVersion: 0 }); } catch {} }
-    }));
-    todo.forEach((s, i) => {
-      const tx = txs[i]; if (!tx) return;
-      recentSeen.set(s.signature, null);
-      const keys = tx.transaction.message.accountKeys; const fee = keys[0].pubkey.toString();
-      if (!tx.transaction.message.instructions.some((ix) => CM_PROGRAMS.includes(ix.programId.toString()))) return;
-      const a = keys.find((k) => k.signer && k.pubkey.toString() !== fee && k.pubkey.toString() !== cfg.deposit);
-      if (a) recentSeen.set(s.signature, { addr: a.pubkey.toString() });
-    });
-    for (const s of sigs) { const v = recentSeen.get(s.signature); if (v) out.push(v.addr); }
-    if (sigs.length < 1000 || !until) break;
-    before = sigs[sigs.length - 1].signature;
-  }
-  return out;
+  const sigs = (await conn.getSignaturesForAddress(new PublicKey(cfg.collection), { until: until || undefined, limit: 25 })).filter((s) => !s.err);
+  const todo = sigs.filter((s) => !recentSeen.has(s.signature));
+  const txs = new Array(todo.length).fill(null); let next = 0;
+  await Promise.all(Array.from({ length: 2 }, async () => {
+    while (next < todo.length) { const i = next++; try { txs[i] = await conn.getParsedTransaction(todo[i].signature, { maxSupportedTransactionVersion: 0 }); } catch {} }
+  }));
+  todo.forEach((s, i) => {
+    const tx = txs[i]; if (!tx) return;
+    recentSeen.set(s.signature, null);
+    const keys = tx.transaction.message.accountKeys; const fee = keys[0].pubkey.toString();
+    if (!tx.transaction.message.instructions.some((ix) => CM_PROGRAMS.includes(ix.programId.toString()))) return;
+    const a = keys.find((k) => k.signer && k.pubkey.toString() !== fee && k.pubkey.toString() !== cfg.deposit);
+    if (a) recentSeen.set(s.signature, { addr: a.pubkey.toString() });
+  });
+  return sigs.map((s) => recentSeen.get(s.signature)?.addr).filter(Boolean);
 }
 function holdMsg(html) { $('holdOut').innerHTML = html; }
 async function lookupWallet(addr) {
@@ -616,33 +610,32 @@ async function lookupWallet(addr) {
   $('holdBtn').disabled = true;
   holdMsg('<p class="muted loading">Looking through all the Beanies…</p>');
   try {
-    if (!holdIndex) holdIndex = await fetch('assets.json', { cache: 'no-store' }).then((r) => r.json()).catch(() => ({ assets: [] }));
-    const ids = [...new Set([...(holdIndex.assets || []), ...(await newMintsSince(holdIndex.until).catch((e) => { if (!(holdIndex.assets || []).length) throw e; return []; }))])];
-    if (!ids.length) throw new Error('no Beanie list');
-    const mine = [];
-    // the free RPC takes at most 10 accounts per request: 6 requests at a time
-    const chunks = []; for (let i = 0; i < ids.length; i += 10) chunks.push(ids.slice(i, i + 10));
-    let next = 0, done = 0;
-    const getInfos = async (chunk) => {
-      const keys = chunk.map((x) => new PublicKey(x));
-      for (let t = 0; t < 3; t++) { try { return await conn.getMultipleAccountsInfo(keys); } catch (e) { if (t === 2) throw e; await new Promise((r) => setTimeout(r, 600 * (t + 1))); } }
-    };
-    await Promise.all(Array.from({ length: 6 }, async () => {
-      while (next < chunks.length) {
-        const chunk = chunks[next++];
-        const infos = await getInfos(chunk);
-        infos.forEach((inf, j) => {
-          if (!inf || inf.owner.toString() !== CORE_ID) return;
-          const a = readCoreAsset(inf.data);
-          if (a && a.owner === addr && a.coll === cfg.collection) mine.push({ ...a, addr: chunk[j] });
-        });
-        done += chunk.length;
-        const l = $('holdOut').querySelector('.loading'); if (l) l.textContent = `Looking through all the Beanies… ${done.toLocaleString()} of ${ids.length.toLocaleString()}`;
+    // The index (refreshed every few minutes) already knows every owner. Live calls only confirm this
+    // wallet's Beanies and catch mints newer than the index: a handful of requests instead of hundreds.
+    holdIndex = await fetch('assets.json?t=' + Math.floor(Date.now() / 60000), { cache: 'no-store' }).then((r) => r.json()).catch(() => holdIndex || {});
+    const owners = holdIndex.owners || {};
+    const fresh = await newMintsSince(holdIndex.until).catch(() => null);
+    const ids = [...new Set([...Object.keys(owners).filter((k) => owners[k] === addr), ...(fresh || []).filter((k) => !(k in owners))])];
+    const total = Object.keys(owners).length + (fresh || []).filter((k) => !(k in owners)).length;
+    if (!total) throw new Error('no Beanie list');
+    const mine = []; let live = fresh !== null;
+    for (let i = 0; i < ids.length; i += 10) {
+      const chunk = ids.slice(i, i + 10);
+      let infos = null;
+      try { infos = await conn.getMultipleAccountsInfo(chunk.map((x) => new PublicKey(x))); } catch { live = false; }
+      if (!infos) { // network busy: trust the index for this batch (owner known), skip the ones it doesn't know
+        for (const k of chunk) if (owners[k] === addr) { const u = (holdIndex.uris?.[k] || '').replace(/^ar:/, 'https://arweave.net/'); if (u) mine.push({ addr: k, uri: u, owner: addr, name: 'bitBeanie' }); }
+        continue;
       }
-    }));
+      infos.forEach((inf, j) => {
+        if (!inf || inf.owner.toString() !== CORE_ID) return;
+        const a = readCoreAsset(inf.data);
+        if (a && a.owner === addr && a.coll === cfg.collection) mine.push({ ...a, addr: chunk[j] });
+      });
+    }
     const who = addr === ME_ESCROW ? 'Magic Eden\'s escrow' : short(addr);
     if (!mine.length) {
-      holdMsg(`<div class="empty"><h3>No Beanies in ${esc(who)} right now</h3><p class="muted">Checked all ${ids.length.toLocaleString()} minted Beanies. If you just minted, give it a minute and look again.</p></div>`);
+      holdMsg(`<div class="empty"><h3>No Beanies in ${esc(who)} right now</h3><p class="muted">Checked all ${total.toLocaleString()} minted Beanies. If you just minted, give it a minute and look again.</p></div>`);
       return;
     }
     const items = await Promise.all(mine.map(async (a) => {
@@ -656,7 +649,7 @@ async function lookupWallet(addr) {
     holdMsg(`<div class="sum"><div><b>${mine.length}</b><span>${mine.length === 1 ? 'Beanie' : 'Beanies'} in ${esc(who)}</span></div>
       ${best ? `<div><b>#${best.toLocaleString()}</b><span>best rank</span></div>` : ''}
       <div class="tiers2">${tiers.map(([t, n]) => `<span class="tier" style="background:${TIER_COL[t]}">${n} ${t}</span>`).join('')}</div></div>
-      <div class="grid">${items.map((x) => x.html).join('')}</div>`);
+      <div class="grid">${items.map((x) => x.html).join('')}</div>${live ? '' : '<p class="small" style="margin-top:18px">The Solana network is busy, so this list may be a few minutes old.</p>'}`);
   } catch (e) {
     console.warn('lookup', e);
     holdMsg('<p class="status warn">Can\'t reach the Solana network from this connection right now. Try again in a minute, turn off VPN or ad blocker, or use mobile data.</p>');
