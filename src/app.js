@@ -236,7 +236,16 @@ async function refreshCounter() {
     $('total').textContent = tot.toLocaleString();
     $('bar').style.width = (100 * n / tot).toFixed(2) + '%';
     if (n >= tot) { $('mintBtn').disabled = true; $('mintBtn').textContent = 'Sold out'; }
-  } catch (e) { console.warn(e); }
+  } catch (e) {
+    console.warn(e);
+    // Solana RPC busy or blocked for this visitor: use the minted list the site refreshes every 5 minutes
+    try {
+      if ($('minted').textContent !== '0') return;
+      const ix = await fetch('assets.json?t=' + Math.floor(Date.now() / 60000), { cache: 'no-store' }).then((r) => r.json());
+      const n = Object.keys(ix.owners || {}).length, tot = cfg.total || 2010;
+      if (n) { $('minted').textContent = n.toLocaleString(); $('bar').style.width = (100 * n / tot).toFixed(2) + '%'; }
+    } catch {}
+  }
 }
 
 /* ---------- mint + reveal ---------- */
@@ -612,27 +621,28 @@ async function lookupWallet(addr) {
   try {
     // The index (refreshed every few minutes) already knows every owner. Live calls only confirm this
     // wallet's Beanies and catch mints newer than the index: a handful of requests instead of hundreds.
-    holdIndex = await fetch('assets.json?t=' + Math.floor(Date.now() / 60000), { cache: 'no-store' }).then((r) => r.json()).catch(() => holdIndex || {});
-    const owners = holdIndex.owners || {};
-    const fresh = await newMintsSince(holdIndex.until).catch(() => null);
-    const ids = [...new Set([...Object.keys(owners).filter((k) => owners[k] === addr), ...(fresh || []).filter((k) => !(k in owners))])];
-    const total = Object.keys(owners).length + (fresh || []).filter((k) => !(k in owners)).length;
+    // Results come from the site's own list (every Beanie, its owner and metadata, refreshed every 5 minutes),
+    // so a lookup works even when the free Solana servers are busy or block this visitor.
+    // The only live call looks for mints newer than that list, with a short time limit.
+    holdIndex = await fetch('assets.json?t=' + Math.floor(Date.now() / 60000), { cache: 'no-store' }).then((r) => r.json());
+    const owners = holdIndex.owners || {}, uris = holdIndex.uris || {};
+    const total = Object.keys(owners).length;
     if (!total) throw new Error('no Beanie list');
-    const mine = []; let live = fresh !== null;
-    for (let i = 0; i < ids.length; i += 10) {
-      const chunk = ids.slice(i, i + 10);
-      let infos = null;
-      try { infos = await conn.getMultipleAccountsInfo(chunk.map((x) => new PublicKey(x))); } catch { live = false; }
-      if (!infos) { // network busy: trust the index for this batch (owner known), skip the ones it doesn't know
-        for (const k of chunk) if (owners[k] === addr) { const u = (holdIndex.uris?.[k] || '').replace(/^ar:/, 'https://arweave.net/'); if (u) mine.push({ addr: k, uri: u, owner: addr, name: 'bitBeanie' }); }
-        continue;
+    const arw = (u) => String(u || '').replace(/^ar:/, 'https://arweave.net/');
+    const mine = Object.keys(owners).filter((k) => owners[k] === addr && uris[k]).map((k) => ({ addr: k, uri: arw(uris[k]), name: 'bitBeanie' }));
+    let live = true;
+    try {
+      const fresh = await Promise.race([newMintsSince(holdIndex.until), new Promise((_, no) => setTimeout(() => no(new Error('slow')), 7000))]);
+      const unknown = fresh.filter((k) => !(k in owners)).slice(0, 10);
+      if (unknown.length) {
+        const infos = await conn.getMultipleAccountsInfo(unknown.map((x) => new PublicKey(x)));
+        infos.forEach((inf, j) => {
+          if (!inf || inf.owner.toString() !== CORE_ID) return;
+          const a = readCoreAsset(inf.data);
+          if (a && a.owner === addr && a.coll === cfg.collection) mine.push({ ...a, addr: unknown[j] });
+        });
       }
-      infos.forEach((inf, j) => {
-        if (!inf || inf.owner.toString() !== CORE_ID) return;
-        const a = readCoreAsset(inf.data);
-        if (a && a.owner === addr && a.coll === cfg.collection) mine.push({ ...a, addr: chunk[j] });
-      });
-    }
+    } catch { live = false; }
     const who = addr === ME_ESCROW ? 'Magic Eden\'s escrow' : short(addr);
     if (!mine.length) {
       holdMsg(`<div class="empty"><h3>No Beanies in ${esc(who)} right now</h3><p class="muted">Checked all ${total.toLocaleString()} minted Beanies. If you just minted, give it a minute and look again.</p></div>`);
@@ -649,7 +659,7 @@ async function lookupWallet(addr) {
     holdMsg(`<div class="sum"><div><b>${mine.length}</b><span>${mine.length === 1 ? 'Beanie' : 'Beanies'} in ${esc(who)}</span></div>
       ${best ? `<div><b>#${best.toLocaleString()}</b><span>best rank</span></div>` : ''}
       <div class="tiers2">${tiers.map(([t, n]) => `<span class="tier" style="background:${TIER_COL[t]}">${n} ${t}</span>`).join('')}</div></div>
-      <div class="grid">${items.map((x) => x.html).join('')}</div>${live ? '' : '<p class="small" style="margin-top:18px">The Solana network is busy, so this list may be a few minutes old.</p>'}`);
+      <div class="grid">${items.map((x) => x.html).join('')}</div>${live ? '' : '<p class="small" style="margin-top:18px">Mints from the last few minutes may not show yet. Look again soon.</p>'}`);
   } catch (e) {
     console.warn('lookup', e);
     holdMsg('<p class="status warn">Can\'t reach the Solana network from this connection right now. Try again in a minute, turn off VPN or ad blocker, or use mobile data.</p>');
@@ -698,11 +708,7 @@ async function pickRpc() {
     [cfg, site] = await Promise.all([fetch('config.json', { cache: 'no-store' }).then((r) => r.json()).catch(() => ({})), fetch('site.json').then((r) => r.json())]);
     renderRarity();
     if ($('wall')) { renderTeaser(); setupExampleSwipe(); setupHangTag(); }
-    if ($('holdForm')) {
-      RPC = (await pickRpc()) || RPCS[0];
-      conn = new Connection(RPC, 'confirmed');
-      setupHolders();
-    }
+    if ($('holdForm')) setupHolders(); // works from the site's list; no need to wait for an RPC check
     if (!isMint) return;
     renderWallet(); setupTabs(); refreshTicker(); if (location.hash.startsWith('#beanpreview')) refreshBean(); setInterval(refreshTicker, 30000);
     if (!cfg.ready) setStatus('The test machine is still being set up. Check back in a few minutes.', 'warn');
