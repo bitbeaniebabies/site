@@ -1,3 +1,4 @@
+import './rpc-failover.js';
 import { Buffer } from 'buffer';
 globalThis.Buffer = Buffer;
 import { createUmi } from '@metaplex-foundation/umi-bundle-defaults';
