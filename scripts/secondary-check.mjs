@@ -24,8 +24,8 @@ for (const a of assets) {
     const tx = await rpc('getTransaction', [s.signature, { maxSupportedTransactionVersion: 0, encoding: 'json' }]);
     if (!tx) continue; const keys = [...tx.transaction.message.accountKeys, ...(tx.meta.loadedAddresses?.writable || []), ...(tx.meta.loadedAddresses?.readonly || [])];
     const signer = keys[0]; const ix = [...new Set((tx.meta.logMessages || []).filter((l) => l.includes('Instruction:')).map((l) => l.replace('Program log: Instruction: ', '')))].join('|'); const solDelta = tx.meta.postBalances.map((b, i) => [keys[i], (b - tx.meta.preBalances[i]) / 1e9]).filter(([, d]) => Math.abs(d) > 0.001).map(([k, d]) => k.slice(0, 6) + ':' + d.toFixed(3)).join(' '); const hits = keys.filter((k) => MKT[k]).map((k) => MKT[k]);
-    if (hits.length) { mktTx++; console.log('MARKET TX', a.content?.metadata?.name, new Date(tx.blockTime * 1000).toISOString(), [...new Set(hits)].join(','), 'signer', signer, 'ix', ix, 'sol', solDelta, s.signature); }
-    else if (!ours.has(signer)) { transfers++; console.log('OTHER TX by holder', a.content?.metadata?.name, new Date(tx.blockTime * 1000).toISOString(), 'signer', signer, 'ix', ix, 'sol', solDelta, s.signature); }
+    if (hits.length) { mktTx++; console.log('MARKET TX', a.content?.metadata?.name, 'ASSET', a.id, 'OWNER', a.ownership?.owner, new Date(tx.blockTime * 1000).toISOString(), [...new Set(hits)].join(','), 'signer', signer, 'ix', ix, 'sol', solDelta, s.signature); }
+    else if (!ours.has(signer)) { transfers++; if (0) console.log('OTHER TX by holder', a.content?.metadata?.name, new Date(tx.blockTime * 1000).toISOString(), 'signer', signer, 'ix', ix, 'sol', solDelta, s.signature); }
   }
   await new Promise((s) => setTimeout(s, 120));
 }
