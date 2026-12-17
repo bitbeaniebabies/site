@@ -17,6 +17,7 @@ for (const a of assets) { const o = a.ownership || {}; owners.set(o.owner, (owne
   if (o.delegated || o.frozen || MKT[o.owner]) console.log('LISTED?', a.content?.metadata?.name, a.id, 'owner', o.owner, 'delegate', o.delegate, 'frozen', o.frozen);
   if (o.delegated) delegated++; if (o.frozen) frozen++; if (MKT[o.owner]) mktOwned++; }
 console.log('delegated', delegated, 'frozen', frozen, 'owned by marketplace', mktOwned, 'unique owners', owners.size);
+const ESC='1BWutmTvYPwDtmw9abTkS4Ssr8no61spGAvW1X6NDix'; const team=new Set([...ours]); let people=0, listed=owners.get(ESC)||0; for (const [o] of owners) if (!team.has(o) && o!==ESC) people++; console.log('HOLDERS wallets (excl. team, holding, ME escrow)', people, '| listed in ME escrow', listed, '| team/holding owned', [...team].map(t=>owners.get(t)||0).join('/')); process.exit(0);
 let sales = 0, mktTx = 0, transfers = 0;
 for (const a of assets) {
   const sigs = await rpc('getSignaturesForAddress', [a.id, { limit: 100 }]);
