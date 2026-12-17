@@ -1,0 +1,32 @@
+name: Tribute 1/1 (own collection, straight to a wallet)
+on:
+  workflow_dispatch:
+    inputs:
+      step: { description: "collection (make the Tributes collection once) or mint", type: choice, options: [mint, collection], default: mint }
+      id: { description: "tribute id (e.g. 001-goatee-poorgoat)", required: false, default: "001-goatee-poorgoat" }
+      owner: { description: "receiver's Solana wallet (mint step)", required: false }
+      dry_run: { description: "only check, send nothing", type: boolean, default: true }
+permissions: { contents: read }
+concurrency: { group: special, cancel-in-progress: false }
+jobs:
+  special:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - run: npm ci --omit=dev
+      - name: Unlock tribute art (encrypted until minted)
+        env: { SEED: "${{ secrets.REVEAL_SEED }}" }
+        run: mkdir -p specials-open && openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:SEED -in specials/tributes.tar.enc | tar -xf - -C specials-open && ls -la specials-open
+      - run: node scripts/special.mjs
+        env:
+          ADMIN_KEY: ${{ secrets.MAINNET_ADMIN_KEY }}
+          RPC_URL: ${{ secrets.MAINNET_RPC_URL }}
+          RPC_URL_2: ${{ secrets.MAINNET_RPC_URL_2 }}
+          STEP: ${{ inputs.step }}
+          ID: ${{ inputs.id }}
+          OWNER: ${{ inputs.owner }}
+          SPECIALS_COLLECTION: ${{ vars.SPECIALS_COLLECTION }}
+          DRY: ${{ inputs.dry_run }}

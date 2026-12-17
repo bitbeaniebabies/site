@@ -26,7 +26,7 @@ async function ensureCredits(bytes) {
   await turbo.topUpWithTokens({ tokenAmount: TOPUP_LAMPORTS });
 }
 
-async function upload(file, contentType, extraTags = []) {
+export async function upload(file, contentType, extraTags = []) {
   const size = fs.statSync(file).size;
   if (size >= 100 * 1024) await ensureCredits(size); // under 100 KiB is free
   const r = await turbo.uploadFile({
