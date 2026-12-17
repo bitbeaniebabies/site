@@ -1,0 +1,15 @@
+name: Latest finalized Solana block (for fair draws)
+on: workflow_dispatch
+permissions: { contents: read }
+jobs:
+  block:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env: { URL: "${{ secrets.MAINNET_RPC_URL }}" }
+        run: |
+          S=$(curl -s -X POST "$URL" -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"getSlot","params":[{"commitment":"finalized"}]}' | sed -n 's/.*"result":\([0-9]*\).*/\1/p')
+          B=$(curl -s -X POST "$URL" -H 'content-type: application/json' -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"getBlock\",\"params\":[$S,{\"transactionDetails\":\"none\",\"rewards\":false,\"maxSupportedTransactionVersion\":0}]}")
+          echo "SLOT $S"
+          echo "BLOCKHASH $(echo "$B" | sed -n 's/.*"blockhash":"\([^"]*\)".*/\1/p')"
+          echo "BLOCKTIME $(echo "$B" | sed -n 's/.*"blockTime":\([0-9]*\).*/\1/p')"
