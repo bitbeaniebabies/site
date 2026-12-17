@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       step: { description: "collection (make the Tributes collection once) or mint", type: choice, options: [mint, collection], default: mint }
-      id: { description: "tribute id (e.g. 001-goatee-poorgoat)", required: false, default: "001-goatee-poorgoat" }
+      id: { description: "tribute id (e.g. 001-goatee-poorgoat)", required: false, default: "002-smoochy-tuults" }
       owner: { description: "receiver's Solana wallet (mint step)", required: false }
       collection: { description: "Tributes collection address (mint step; else repo var SPECIALS_COLLECTION)", required: false, default: "C3Muw5mdz6DehQvhWkWFL19rivYo8KMv4rKAdroipCMF" }
       dry_run: { description: "only check, send nothing", type: boolean, default: true }
