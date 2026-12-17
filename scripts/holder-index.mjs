@@ -4,10 +4,15 @@
 import fs from 'node:fs';
 const RPC = process.env.MAINNET_RPC_URL;
 const cfg = JSON.parse(fs.readFileSync('docs/config.json', 'utf8'));
+// Helius is shared with the mint bot: back off on 429 instead of pushing harder
 const call = async (method, params) => {
-  const r = await (await fetch(RPC, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) })).json();
-  if (!('result' in r)) throw new Error(method + ': ' + JSON.stringify(r.error || r).slice(0, 160));
-  return r.result;
+  for (let t = 0; ; t++) {
+    const res = await fetch(RPC, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) });
+    const txt = await res.text(); let r = null; try { r = JSON.parse(txt); } catch {}
+    if (r && 'result' in r) return r.result;
+    if (t >= 5) throw new Error(method + ': ' + (r ? JSON.stringify(r.error || r) : txt).slice(0, 160));
+    await new Promise((ok) => setTimeout(ok, 2000 * (t + 1)));
+  }
 };
 // a signature a little back from the newest, taken first: anything minted while DAS catches up is re-checked live by the page
 const recent = await call('getSignaturesForAddress', [cfg.collection, { limit: 5 }]);

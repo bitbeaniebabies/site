@@ -11,10 +11,7 @@ jobs:
       - env: { MAINNET_RPC_URL: "${{ secrets.MAINNET_RPC_URL }}" }
         run: |
           node scripts/holder-index.mjs
-          # pick the wallet holding the most Beanies (not the escrow) as a test case
-          node -e "
-          const a=require('./docs/config.json');(async()=>{const c={};for(let p=1;p<5;p++){const r=await(await fetch(process.env.MAINNET_RPC_URL,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:'getAssetsByGroup',params:{groupKey:'collection',groupValue:a.collection,page:p,limit:1000}})})).json();const it=r.result.items;for(const x of it)c[x.ownership.owner]=(c[x.ownership.owner]||0)+1;if(it.length<1000)break}
-          const s=Object.entries(c).sort((x,y)=>y[1]-x[1]);console.log('OWNERS',s.length,'TOP',s.slice(0,4).map(([o,n])=>o.slice(0,4)+':'+n).join(' '));require('fs').writeFileSync('top.txt',s.find(([o])=>!o.startsWith('1BWu'))[0]);const two=s.find(([,n])=>n===2);require('fs').writeFileSync('two.txt',two?two[0]:s[1][0])})()"
+          node -e "const o=require('./docs/assets.json').owners;const c={};for(const k in o)c[o[k]]=(c[o[k]]||0)+1;const s=Object.entries(c).sort((x,y)=>y[1]-x[1]);console.log('OWNERS',s.length);require('fs').writeFileSync('top.txt',s.find(([w])=>!w.startsWith('1BWu'))[0]);require('fs').writeFileSync('two.txt',(s.find(([,n])=>n===2)||s[1])[0])"
       - run: npm i puppeteer@23 --silent
       - run: |
           python3 -m http.server 8000 -d docs >/dev/null 2>&1 &
