@@ -607,12 +607,6 @@ async function newMintsSince(until) {
   return out;
 }
 function holdMsg(html) { $('holdOut').innerHTML = html; }
-function holdTips(n) {
-  return `<div class="tips">
-    <div class="tip"><b>Listed on Magic Eden?</b><p>A listed Beanie moves into Magic Eden's escrow until it sells or you cancel the listing, so it won't show here${n ? ' (or in your wallet)' : ''}. Your listings are on your Magic Eden profile.</p></div>
-    <div class="tip"><b>Can't find it in Phantom?</b><p>Phantom sometimes puts new collectibles in its Hidden list. Open Collectibles, scroll to the bottom, open Hidden and unhide your Beanie. <a href="https://help.phantom.com/hc/en-us/articles/12983715032083-Unhide-a-collectible-in-Phantom" target="_blank" rel="noopener">Phantom's guide</a></p></div>
-  </div>`;
-}
 async function lookupWallet(addr) {
   addr = String(addr || '').trim();
   let pk; try { pk = new PublicKey(addr); } catch { holdMsg('<p class="status warn">That doesn\'t look like a Solana wallet address. Paste the whole address (32 to 44 letters and numbers).</p>'); return; }
@@ -648,7 +642,7 @@ async function lookupWallet(addr) {
     }));
     const who = addr === ME_ESCROW ? 'Magic Eden\'s escrow' : short(addr);
     if (!mine.length) {
-      holdMsg(`<div class="empty"><h3>No Beanies in ${esc(who)} right now</h3><p class="muted">Checked all ${ids.length.toLocaleString()} minted Beanies. If you just minted, give it a minute and look again.</p></div>${holdTips(0)}`);
+      holdMsg(`<div class="empty"><h3>No Beanies in ${esc(who)} right now</h3><p class="muted">Checked all ${ids.length.toLocaleString()} minted Beanies. If you just minted, give it a minute and look again.</p></div>`);
       return;
     }
     const items = await Promise.all(mine.map(async (a) => {
@@ -662,7 +656,7 @@ async function lookupWallet(addr) {
     holdMsg(`<div class="sum"><div><b>${mine.length}</b><span>${mine.length === 1 ? 'Beanie' : 'Beanies'} in ${esc(who)}</span></div>
       ${best ? `<div><b>#${best.toLocaleString()}</b><span>best rank</span></div>` : ''}
       <div class="tiers2">${tiers.map(([t, n]) => `<span class="tier" style="background:${TIER_COL[t]}">${n} ${t}</span>`).join('')}</div></div>
-      <div class="grid">${items.map((x) => x.html).join('')}</div>${holdTips(mine.length)}`);
+      <div class="grid">${items.map((x) => x.html).join('')}</div>`);
   } catch (e) {
     console.warn('lookup', e);
     holdMsg('<p class="status warn">Can\'t reach the Solana network from this connection right now. Try again in a minute, turn off VPN or ad blocker, or use mobile data.</p>');
