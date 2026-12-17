@@ -67,4 +67,11 @@ try {
   console.log('TOPMETA', JSON.stringify(rows[0].meta));
   console.log('SEALEDCOUNT', rows.filter((r) => r.name === 'SEALED').length);
 } catch (e) { console.log('top ranks failed', e.message?.slice(0, 160)); }
+// giveaways (read-only): free mints by the admin wallet carry memo "bbfor:<winner> bbgift"
+try {
+  const sigs = await conn.getSignaturesForAddress(new PublicKey(want.MAINNET_ADMIN_KEY), { limit: 1000 }, 'confirmed');
+  const gifts = sigs.filter((s) => !s.err && (s.memo || '').includes('bbgift'));
+  console.log('GIVEAWAYS', gifts.length);
+  for (const g of gifts) console.log('GIFT', new Date((g.blockTime || 0) * 1000).toISOString(), (g.memo.match(/bbfor:([1-9A-HJ-NP-Za-km-z]{32,44})/) || [])[1]);
+} catch (e) { console.log('giveaway count failed', e.message?.slice(0, 120)); }
 process.exit(bad ? 1 : 0);
