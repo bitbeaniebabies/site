@@ -1,0 +1,22 @@
+name: DAS dump (debug how wallets see NFTs)
+on:
+  workflow_dispatch:
+    inputs:
+      ids: { description: "asset/collection addresses, comma separated", required: false }
+      owner: { description: "wallet: list its assets (getAssetsByOwner)", required: false }
+      group: { description: "collection: show 1 asset from it (getAssetsByGroup)", required: false }
+permissions: { contents: read }
+jobs:
+  dump:
+    runs-on: ubuntu-latest
+    steps:
+      - env: { RPC_URL: "${{ secrets.MAINNET_RPC_URL }}", IDS: "${{ inputs.ids }}", OWNER: "${{ inputs.owner }}", GROUP: "${{ inputs.group }}" }
+        run: |
+          rpc(){ curl -s -X POST "$RPC_URL" -H 'content-type: application/json' -d "$1"; }
+          IFS=, ; for a in $IDS; do echo "===== getAsset $a"; rpc "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"getAsset\",\"params\":{\"id\":\"$a\"}}" | python3 -m json.tool; done; unset IFS
+          if [ -n "$OWNER" ]; then echo "===== getAssetsByOwner $OWNER"; rpc "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"getAssetsByOwner\",\"params\":{\"ownerAddress\":\"$OWNER\",\"page\":1,\"limit\":1000}}" | python3 -c "
+          import sys,json;d=json.load(sys.stdin);r=d.get('result') or {};print('total',r.get('total'),'err',d.get('error'))
+          for i in r.get('items',[]): print(i['id'],i.get('interface'),((i.get('content') or {}).get('metadata') or {}).get('name'),[g.get('group_value') for g in i.get('grouping',[])])"; fi
+          if [ -n "$GROUP" ]; then echo "===== getAssetsByGroup $GROUP"; rpc "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"getAssetsByGroup\",\"params\":{\"groupKey\":\"collection\",\"groupValue\":\"$GROUP\",\"page\":1,\"limit\":1}}" | python3 -m json.tool | head -150; fi
+          echo "===== Smoochy metadata JSON"; curl -sL https://arweave.net/_xG7zpYJnhCh0xrcy85AI0dDELAEObOBrC7jlj9ndXM | python3 -m json.tool | head -30
+          echo "===== Goatee metadata JSON"; curl -sL https://arweave.net/HniHfC5t97LvdCyLIFFmkxjYHFA8NQYcNfPn_Z9W96o | python3 -m json.tool | head -30
