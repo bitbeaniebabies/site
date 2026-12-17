@@ -301,12 +301,15 @@ a.minted-by{text-decoration:none;color:var(--mute)}a.minted-by:hover{color:var(-
 .loading::before{content:"♥";color:var(--red);display:inline-block;margin-right:8px;animation:pulse2 .9s infinite alternate}
 @keyframes pulse2{to{transform:scale(1.35)}}
 @media(max-width:560px){#holdOut .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}#holdOut .card .v,#holdOut .card .chips,#holdOut .card p,#holdOut .card .srcl,#holdOut .what{display:none}#holdOut .card .body{padding:9px 10px 11px}#holdOut .card h3{font-size:16px}#holdOut .rank{padding:3px 7px;box-shadow:none;border-width:1px;gap:4px}#holdOut .rank b{font-size:13px}#holdOut .rank span{display:none}#holdOut .ph .tier{font-size:10px;padding:2px 6px;left:6px;top:6px}#holdOut .ph .ed{font-size:9px;right:6px;top:6px}.look .btn{flex:1 1 100%}}
+
+.findb{display:none}@media(max-width:860px){.links .findl{display:none}.findb{display:inline-flex;margin-left:auto}#walletBtn:not([hidden])~.findb{display:none}}
 </style>
 </head>
 <body>
 <nav><div class="wrap">
   <a class="logo" href="index.html"><img class="heart" src="heart-logo.png" alt=""><span>bitBeanieBabies</span></a>
-  <div class="links"><a href="index.html#lore">The lore</a><a href="index.html#beanies">The Beanies</a><a href="rarity.html">Rarity</a><a href="tributes.html">Tributes</a></div>
+  <div class="links"><a href="index.html#lore">The lore</a><a href="index.html#beanies">The Beanies</a><a href="rarity.html">Rarity</a><a href="tributes.html">Tributes</a><a class="findl" href="holders.html" aria-current="page">Find My Beanies</a></div>
+  <a class="btn sm alt findb" href="holders.html">Find My Beanies</a>
   <a class="btn sm" href="mint.html">Mint now</a>
 </div></nav>
 <section class="sec" style="padding-top:clamp(36px,5vw,64px)"><div class="wrap">

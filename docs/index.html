@@ -311,12 +311,15 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 .xlink{flex:none;display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:10px;border:2px solid var(--line);color:var(--ink);background:var(--card);text-decoration:none}.xlink:hover{border-color:var(--org)}.fl{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.fx{color:var(--ink);font-weight:800;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
 @media(min-width:561px){.ctas{flex-wrap:nowrap;gap:12px}.ctas .btn{flex:0 1 auto;white-space:nowrap;padding:0 clamp(12px,1.5vw,20px);font-size:clamp(14px,1.25vw,16px)}.ctas .btn svg{flex:none}}
 .xsusp{cursor:default;opacity:.75;box-shadow:none}.xnote{margin-top:18px;max-width:560px;display:flex;gap:12px;align-items:flex-start;font-size:15px;line-height:1.45;color:var(--ink)}.xnote i{flex:none;font-style:normal;font-size:20px;line-height:1.1}.xnote b{color:var(--gold)}.xnote a{color:var(--gold);font-weight:800}
+
+.findb{display:none}@media(max-width:860px){.links .findl{display:none}.findb{display:inline-flex;margin-left:auto}#walletBtn:not([hidden])~.findb{display:none}}
 </style>
 </head>
 <body>
 <nav><i class="navclip" id="navclip" aria-hidden="true"></i><div class="wrap">
   <a class="logo" href="index.html"><img class="heart" src="heart-logo.png" alt=""><span>bitBeanieBabies</span></a>
-  <div class="links"><a href="#lore">The lore</a><a href="#beanies">The Beanies</a><a href="rarity.html">Rarity</a><a href="tributes.html">Tributes</a></div>
+  <div class="links"><a href="#lore">The lore</a><a href="#beanies">The Beanies</a><a href="rarity.html">Rarity</a><a href="tributes.html">Tributes</a><a class="findl" href="holders.html">Find My Beanies</a></div>
+  <a class="btn sm alt findb" href="holders.html">Find My Beanies</a>
   <a class="btn sm" href="mint.html">Mint now</a>
 </div></nav>
 <header class="hero" id="top"><div class="wrap">

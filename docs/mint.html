@@ -280,13 +280,16 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 }
 .xlink{flex:none;display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:10px;border:2px solid var(--line);color:var(--ink);background:var(--card);text-decoration:none}.xlink:hover{border-color:var(--org)}.fl{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.fx{color:var(--ink);font-weight:800;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
 .sealbox{aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:radial-gradient(circle,#5b3f86,#2a1b40);text-align:center;padding:16px}.ph .sealbox img{width:42%;height:auto;object-fit:contain;image-rendering:auto;animation:sealp 1.6s ease-in-out infinite;filter:drop-shadow(3px 3px 0 #07030c)}.sealbox b{color:var(--ink);font-size:15px}.sealbox span{color:var(--mute);font-size:12px}@keyframes sealp{50%{transform:scale(1.08) rotate(-4deg)}}
+
+.findb{display:none}@media(max-width:860px){.links .findl{display:none}.findb{display:inline-flex;margin-left:auto}#walletBtn:not([hidden])~.findb{display:none}}
 </style>
 </head>
 <body>
 <nav><div class="wrap">
   <a class="logo" href="index.html"><img class="heart" src="heart-logo.png" alt=""><span>bitBeanieBabies</span></a>
-  <div class="links"><a href="index.html#lore">The lore</a><a href="index.html#beanies">The Beanies</a><a href="rarity.html">Rarity</a><a href="tributes.html">Tributes</a></div>
+  <div class="links"><a href="index.html#lore">The lore</a><a href="index.html#beanies">The Beanies</a><a href="rarity.html">Rarity</a><a href="tributes.html">Tributes</a><a class="findl" href="holders.html">Find My Beanies</a></div>
   <button class="btn sm alt" id="walletBtn" hidden>Connect wallet</button>
+  <a class="btn sm alt findb" href="holders.html">Find My Beanies</a>
   <a class="btn sm" href="#mint">Mint now</a>
 </div></nav>
 <section class="sec" id="mint" style="padding-top:clamp(36px,5vw,64px)"><div class="wrap">
