@@ -610,7 +610,7 @@ function holdMsg(html) { $('holdOut').innerHTML = html; }
 function holdTips(n) {
   return `<div class="tips">
     <div class="tip"><b>Listed on Magic Eden?</b><p>A listed Beanie moves into Magic Eden's escrow until it sells or you cancel the listing, so it won't show here${n ? ' (or in your wallet)' : ''}. Your listings are on your Magic Eden profile.</p></div>
-    <div class="tip"><b>Can't find it in Phantom?</b><p>Phantom sometimes puts new collectibles in its <b>Hidden</b> list. Open Collectibles, scroll to the bottom, open Hidden and unhide your Beanie. <a href="https://help.phantom.com/hc/en-us/articles/12983715032083-Unhide-a-collectible-in-Phantom" target="_blank" rel="noopener">Phantom's guide</a></p></div>
+    <div class="tip"><b>Can't find it in Phantom?</b><p>Phantom sometimes puts new collectibles in its Hidden list. Open Collectibles, scroll to the bottom, open Hidden and unhide your Beanie. <a href="https://help.phantom.com/hc/en-us/articles/12983715032083-Unhide-a-collectible-in-Phantom" target="_blank" rel="noopener">Phantom's guide</a></p></div>
   </div>`;
 }
 async function lookupWallet(addr) {
