@@ -102,7 +102,8 @@ async function connect(name, p) {
     renderWallet();
     refreshBalance();
     renderFeed();
-  } catch (e) { setStatus('Wallet connection was cancelled.', 'warn'); }
+    if ($('holdForm')) lookupWallet(wallet.publicKey.toString());
+  } catch (e) { if ($('status')) setStatus('Wallet connection was cancelled.', 'warn'); }
 }
 function renderWallet() {
   if ($('walletBtn')) $('walletBtn').textContent = wallet ? `${walletName} · ${short(wallet.publicKey.toString())}` : 'Connect wallet';
@@ -561,6 +562,107 @@ function setupHangTag() {
   }, { passive: true });
 }
 
+/* ---------- my Beanies (holder lookup) ---------- */
+// Free RPCs refuse "all assets owned by X" searches, so docs/assets.json lists every Beanie asset
+// (written by holder-index.yml), newer mints are found live from the collection's history,
+// and the owners are read live in batches of 100.
+const CORE_ID = 'CoREENxT6tW1HoK8ypY1SxRMZTcVPm7R94rH4PZNhX7d';
+const CM_PROGRAMS = ['CMAGAKJ67e9hRZgfC5SFTbZH8MgEmtqazKXjmkaJjWTJ', 'CMACYFENjoBMHzapRXyo1JZkVS6EtaDDzkjMrmQLvr4J'];
+const ME_ESCROW = '1BWutmTvYPwDtmw9abTkS4Ssr8no61spGAvW1X6NDix';
+let holdIndex = null;
+function readCoreAsset(d) {
+  // AssetV1: key(1) owner(32) updateAuthority(tag 1 + 32) name(u32+bytes) uri(u32+bytes)
+  if (!d || d[0] !== 1) return null;
+  const owner = new PublicKey(d.subarray(1, 33)).toBase58();
+  const tag = d[33]; let o = 34;
+  const coll = tag === 2 ? new PublicKey(d.subarray(34, 66)).toBase58() : null;
+  if (tag !== 0) o += 32;
+  const dv = new DataView(d.buffer, d.byteOffset, d.byteLength);
+  const nl = dv.getUint32(o, true); o += 4; const name = new TextDecoder().decode(d.subarray(o, o + nl)); o += nl;
+  const ul = dv.getUint32(o, true); o += 4; const uri = new TextDecoder().decode(d.subarray(o, o + ul));
+  return { owner, coll, name, uri };
+}
+async function newMintsSince(until) {
+  const out = [];
+  let before;
+  for (let round = 0; round < 3; round++) {
+    const sigs = (await conn.getSignaturesForAddress(new PublicKey(cfg.collection), { until: until || undefined, before, limit: 1000 })).filter((s) => !s.err);
+    const todo = sigs.filter((s) => !recentSeen.has(s.signature));
+    const txs = new Array(todo.length).fill(null); let next = 0;
+    await Promise.all(Array.from({ length: 6 }, async () => {
+      while (next < todo.length) { const i = next++; try { txs[i] = await conn.getParsedTransaction(todo[i].signature, { maxSupportedTransactionVersion: 0 }); } catch {} }
+    }));
+    todo.forEach((s, i) => {
+      const tx = txs[i]; if (!tx) return;
+      recentSeen.set(s.signature, null);
+      const keys = tx.transaction.message.accountKeys; const fee = keys[0].pubkey.toString();
+      if (!tx.transaction.message.instructions.some((ix) => CM_PROGRAMS.includes(ix.programId.toString()))) return;
+      const a = keys.find((k) => k.signer && k.pubkey.toString() !== fee && k.pubkey.toString() !== cfg.deposit);
+      if (a) recentSeen.set(s.signature, { addr: a.pubkey.toString() });
+    });
+    for (const s of sigs) { const v = recentSeen.get(s.signature); if (v) out.push(v.addr); }
+    if (sigs.length < 1000 || !until) break;
+    before = sigs[sigs.length - 1].signature;
+  }
+  return out;
+}
+function holdMsg(html) { $('holdOut').innerHTML = html; }
+function holdTips(n) {
+  return `<div class="tips">
+    <div class="tip"><b>Listed on Magic Eden?</b><p>A listed Beanie moves into Magic Eden's escrow until it sells or you cancel the listing, so it won't show here${n ? ' (or in your wallet)' : ''}. Your listings are on your Magic Eden profile.</p></div>
+    <div class="tip"><b>Can't find it in Phantom?</b><p>Phantom sometimes puts new collectibles in its <b>Hidden</b> list. Open Collectibles, scroll to the bottom, open Hidden and unhide your Beanie. <a href="https://help.phantom.com/hc/en-us/articles/12983715032083-Unhide-a-collectible-in-Phantom" target="_blank" rel="noopener">Phantom's guide</a></p></div>
+  </div>`;
+}
+async function lookupWallet(addr) {
+  addr = String(addr || '').trim();
+  let pk; try { pk = new PublicKey(addr); } catch { holdMsg('<p class="status warn">That doesn\'t look like a Solana wallet address. Paste the whole address (32 to 44 letters and numbers).</p>'); return; }
+  addr = pk.toBase58();
+  $('holdAddr').value = addr;
+  history.replaceState(null, '', '?wallet=' + addr);
+  $('holdBtn').disabled = true;
+  holdMsg('<p class="muted loading">Looking through all the Beanies…</p>');
+  try {
+    if (!holdIndex) holdIndex = await fetch('assets.json', { cache: 'no-store' }).then((r) => r.json()).catch(() => ({ assets: [] }));
+    const ids = [...new Set([...(holdIndex.assets || []), ...(await newMintsSince(holdIndex.until).catch(() => []))])];
+    const mine = [];
+    for (let i = 0; i < ids.length; i += 100) {
+      const chunk = ids.slice(i, i + 100);
+      const infos = await conn.getMultipleAccountsInfo(chunk.map((x) => new PublicKey(x)));
+      infos.forEach((inf, j) => {
+        if (!inf || inf.owner.toString() !== CORE_ID) return;
+        const a = readCoreAsset(inf.data);
+        if (a && a.owner === addr && a.coll === cfg.collection) mine.push({ ...a, addr: chunk[j] });
+      });
+    }
+    const who = addr === ME_ESCROW ? 'Magic Eden\'s escrow' : short(addr);
+    if (!mine.length) {
+      holdMsg(`<div class="empty"><h3>No Beanies in ${esc(who)} right now</h3><p class="muted">Checked all ${ids.length.toLocaleString()} minted Beanies. If you just minted, give it a minute and look again.</p></div>${holdTips(0)}`);
+      return;
+    }
+    const items = await Promise.all(mine.map(async (a) => {
+      if (cfg.placeholder && a.uri === cfg.placeholder) return { rank: 1e9, html: sealedCard() };
+      try { const m = await meta(a.uri); return { rank: rankOf(m) || 1e8, tier: trait(m, 'Tier'), html: card(m, m.image, `<a class="minted-by" href="https://solscan.io/token/${esc(a.addr)}" target="_blank" rel="noopener">View on Solscan</a>`) }; }
+      catch { return { rank: 1e8, html: `<article class="card"><div class="body"><h3>${esc(a.name)}</h3><p class="muted">Picture is still loading. Try again soon.</p></div></article>` }; }
+    }));
+    items.sort((x, y) => x.rank - y.rank);
+    const tiers = ['Grail', 'Rare', 'Uncommon', 'Common'].map((t) => [t, items.filter((x) => x.tier === t).length]).filter(([, n]) => n);
+    const best = items[0].rank < 1e8 ? items[0].rank : 0;
+    holdMsg(`<div class="sum"><div><b>${mine.length}</b><span>${mine.length === 1 ? 'Beanie' : 'Beanies'} in ${esc(who)}</span></div>
+      ${best ? `<div><b>#${best.toLocaleString()}</b><span>best rank</span></div>` : ''}
+      <div class="tiers2">${tiers.map(([t, n]) => `<span class="tier" style="background:${TIER_COL[t]}">${n} ${t}</span>`).join('')}</div></div>
+      <div class="grid">${items.map((x) => x.html).join('')}</div>${holdTips(mine.length)}`);
+  } catch (e) {
+    console.warn('lookup', e);
+    holdMsg('<p class="status warn">Can\'t reach the Solana network from this connection right now. Try again in a minute, turn off VPN or ad blocker, or use mobile data.</p>');
+  } finally { $('holdBtn').disabled = false; }
+}
+function setupHolders() {
+  $('holdForm').onsubmit = (e) => { e.preventDefault(); lookupWallet($('holdAddr').value); };
+  $('holdConnect').onclick = () => wallet ? lookupWallet(wallet.publicKey.toString()) : openWalletMenu();
+  const q = new URLSearchParams(location.search).get('wallet');
+  if (q) lookupWallet(q);
+}
+
 /* ---------- rarity page ---------- */
 function renderRarity() {
   const box = $('oddsTables'); if (!box || !site.odds) return;
@@ -597,6 +699,11 @@ async function pickRpc() {
     [cfg, site] = await Promise.all([fetch('config.json', { cache: 'no-store' }).then((r) => r.json()).catch(() => ({})), fetch('site.json').then((r) => r.json())]);
     renderRarity();
     if ($('wall')) { renderTeaser(); setupExampleSwipe(); setupHangTag(); }
+    if ($('holdForm')) {
+      RPC = (await pickRpc()) || RPCS[0];
+      conn = new Connection(RPC, 'confirmed');
+      setupHolders();
+    }
     if (!isMint) return;
     renderWallet(); setupTabs(); refreshTicker(); if (location.hash.startsWith('#beanpreview')) refreshBean(); setInterval(refreshTicker, 30000);
     if (!cfg.ready) setStatus('The test machine is still being set up. Check back in a few minutes.', 'warn');

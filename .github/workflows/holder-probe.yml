@@ -5,7 +5,24 @@ permissions: { contents: read }
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - run: node probe/gpa.mjs
+      - env: { MAINNET_RPC_URL: "${{ secrets.MAINNET_RPC_URL }}" }
+        run: |
+          node scripts/holder-index.mjs
+          # pick the wallet holding the most Beanies (not the escrow) as a test case
+          node -e "
+          const a=require('./docs/config.json');(async()=>{const c={};for(let p=1;p<5;p++){const r=await(await fetch(process.env.MAINNET_RPC_URL,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:'getAssetsByGroup',params:{groupKey:'collection',groupValue:a.collection,page:p,limit:1000}})})).json();const it=r.result.items;for(const x of it)c[x.ownership.owner]=(c[x.ownership.owner]||0)+1;if(it.length<1000)break}
+          const s=Object.entries(c).sort((x,y)=>y[1]-x[1]);console.log('OWNERS',s.length,'TOP',s.slice(0,4).map(([o,n])=>o.slice(0,4)+':'+n).join(' '));require('fs').writeFileSync('top.txt',s.find(([o])=>!o.startsWith('1BWu'))[0]);const two=s.find(([,n])=>n===2);require('fs').writeFileSync('two.txt',two?two[0]:s[1][0])})()"
+      - run: npm i puppeteer@23 --silent
+      - run: |
+          python3 -m http.server 8000 -d docs >/dev/null 2>&1 &
+          sleep 2
+          TOP=$(cat top.txt); TWO=$(cat two.txt)
+          PC='[1280,900,false]'; PH='[390,844,true]'
+          export TYPED=$TWO
+          export CASES="[[\"top\",\"?wallet=$TOP\",[$PC,$PH]],[\"escrow\",\"?wallet=1BWutmTvYPwDtmw9abTkS4Ssr8no61spGAvW1X6NDix\",[$PC]],[\"typed\",\"\",[$PH]],[\"empty\",\"?wallet=11111111111111111111111111111111\",[$PC,$PH]],[\"bad\",\"?wallet=hello\",[$PH]]]"
+          node probe/shots.cjs
+      - uses: actions/upload-artifact@v4
+        with: { name: shots, path: shots/ }

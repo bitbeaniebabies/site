@@ -316,7 +316,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 <body>
 <nav><i class="navclip" id="navclip" aria-hidden="true"></i><div class="wrap">
   <a class="logo" href="index.html"><img class="heart" src="heart-logo.png" alt=""><span>bitBeanieBabies</span></a>
-  <div class="links"><a href="#lore">The lore</a><a href="#beanies">The Beanies</a><a href="rarity.html">Rarity</a><a href="tributes.html">Tributes</a></div>
+  <div class="links"><a href="#lore">The lore</a><a href="#beanies">The Beanies</a><a href="rarity.html">Rarity</a><a href="tributes.html">Tributes</a><a href="holders.html">My Beanies</a></div>
   <a class="btn sm" href="mint.html">Mint now</a>
 </div></nav>
 <header class="hero" id="top"><div class="wrap">
@@ -403,6 +403,6 @@ const $=i=>document.getElementById(i);$('caAddr').textContent=a;$('fcaAddr').tex
 $('caLink').href=c.tokenUrl||('https://pump.fun/coin/'+a);$('ca').hidden=false;$('fca').hidden=false;
 $('caCopy').onclick=()=>navigator.clipboard.writeText(a).then(()=>{$('caCopy').textContent='Copied';setTimeout(()=>$('caCopy').textContent='Copy',1500)});}).catch(()=>{});
 </script>
-<script src="app.js?v=42"></script>
+<script src="app.js?v=43"></script>
 </body>
 </html>
