@@ -623,7 +623,8 @@ async function lookupWallet(addr) {
   holdMsg('<p class="muted loading">Looking through all the Beanies…</p>');
   try {
     if (!holdIndex) holdIndex = await fetch('assets.json', { cache: 'no-store' }).then((r) => r.json()).catch(() => ({ assets: [] }));
-    const ids = [...new Set([...(holdIndex.assets || []), ...(await newMintsSince(holdIndex.until).catch(() => []))])];
+    const ids = [...new Set([...(holdIndex.assets || []), ...(await newMintsSince(holdIndex.until).catch((e) => { if (!(holdIndex.assets || []).length) throw e; return []; }))])];
+    if (!ids.length) throw new Error('no Beanie list');
     const mine = [];
     // the free RPC takes at most 10 accounts per request: 6 requests at a time
     const chunks = []; for (let i = 0; i < ids.length; i += 10) chunks.push(ids.slice(i, i + 10));
