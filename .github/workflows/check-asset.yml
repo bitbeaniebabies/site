@@ -25,3 +25,9 @@ jobs:
           U=$(python3 -c "import json;print(json.load(open('das.json'))['result']['content']['json_uri'])")
           curl -sL -o m -w "metadata on arweave.net: %{http_code}\n" "$U"
           I=$(grep -o '"image":"[^"]*"' m | cut -d'"' -f4); curl -sL -o i -w "image $I: %{http_code} %{content_type}\n" "$I"
+      - env: { RPC_URL: "${{ secrets.MAINNET_RPC_URL }}", ASSET: "${{ inputs.asset }}" }
+        name: Transactions that touched the asset (oldest = mint)
+        run: |
+          curl -s -X POST "$RPC_URL" -H 'content-type: application/json' -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"getSignaturesForAddress\",\"params\":[\"$ASSET\",{\"limit\":20}]}" | python3 -c "
+          import sys,json,datetime;d=json.load(sys.stdin)
+          for s in d.get('result',[]): print('TX',s['signature'],datetime.datetime.utcfromtimestamp(s.get('blockTime') or 0),'err',s.get('err'))"
