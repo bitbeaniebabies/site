@@ -1,6 +1,7 @@
 name: Holder lookup index (assets.json)
 on:
   workflow_dispatch:
+  push: { branches: [holder-lookup] }  # test branch only; remove before merging
   schedule: [{ cron: "17 */2 * * *" }]
 permissions: { contents: write }
 concurrency: { group: holder-index, cancel-in-progress: false }
