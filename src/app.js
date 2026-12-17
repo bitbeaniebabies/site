@@ -361,7 +361,7 @@ async function setupSend() {
 }
 async function pollFeed() {
   try {
-    const { txs } = await syncHistory(conn, new PublicKey(cfg.deposit), feedCache, { max: 300, concurrency: 1, delay: 350 });
+    const { txs } = await syncHistory(conn, new PublicKey(cfg.deposit), feedCache, { max: 300, cap: 40, concurrency: 1, delay: 350 });
     feedState = analyze(txs, cfg.deposit, { priceLamports: Math.round(cfg.priceSol * LAMPORTS_PER_SOL), exclude: [cfg.treasury] });
     renderFeed();
   } catch (e) { console.warn('feed', e); }
@@ -399,9 +399,9 @@ async function loadRecent() {
     const todo = sigs.filter((s) => !recentSeen.has(s.signature));
     if (todo.length) {
       let txs = [];
-      // 6 requests at a time (the RPC refuses JSON batch requests)
+      // 3 requests at a time (the RPC refuses JSON batch requests; more gets visitors rate-limited)
       txs = new Array(todo.length).fill(null); let next = 0;
-      await Promise.all(Array.from({ length: 6 }, async () => {
+      await Promise.all(Array.from({ length: 3 }, async () => {
         while (next < todo.length) { const i = next++; try { txs[i] = await conn.getParsedTransaction(todo[i].signature, { maxSupportedTransactionVersion: 0 }); } catch {} }
       }));
       todo.forEach((s, i) => {
