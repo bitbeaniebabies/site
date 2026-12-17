@@ -1,0 +1,15 @@
+name: Secondary sales check (read-only)
+on:
+  push: { branches: [probe-secondary] }
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: node scripts/secondary-check.mjs
+        env: { MAINNET_RPC_URL: "${{ secrets.MAINNET_RPC_URL }}" }
