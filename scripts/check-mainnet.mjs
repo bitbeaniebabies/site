@@ -72,11 +72,13 @@ try {
   const sigs = await conn.getSignaturesForAddress(new PublicKey(want.MAINNET_ADMIN_KEY), { limit: 1000 }, 'confirmed');
   // the memo field in this list is not always filled in, so read the newest admin txs themselves
   const gifts = [];
-  for (const s of sigs.slice(0, 300)) {
+  for (const s of sigs.slice(0, 150)) {
     if (s.err) continue;
+    await new Promise((r) => setTimeout(r, 250));
     let memo = s.memo || '';
     if (!memo) {
-      const tx = await conn.getParsedTransaction(s.signature, { maxSupportedTransactionVersion: 0 });
+      let tx = null;
+      for (let t = 0; t < 4 && !tx; t++) { try { tx = await conn.getParsedTransaction(s.signature, { maxSupportedTransactionVersion: 0 }); break; } catch (e) { await new Promise((r) => setTimeout(r, 2000)); } }
       memo = (tx?.transaction.message.instructions || []).filter((i) => i.program === 'spl-memo').map((i) => i.parsed).join(' ');
     }
     if (memo.includes('bbgift')) gifts.push({ ...s, memo });
