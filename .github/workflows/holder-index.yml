@@ -1,0 +1,20 @@
+name: Holder lookup index (assets.json)
+on:
+  workflow_dispatch:
+  schedule: [{ cron: "17 */2 * * *" }]
+permissions: { contents: write }
+concurrency: { group: holder-index, cancel-in-progress: false }
+jobs:
+  index:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - env: { MAINNET_RPC_URL: "${{ secrets.MAINNET_RPC_URL }}" }
+        run: node scripts/holder-index.mjs
+      - run: |
+          git config user.name bitBeanieBabies; git config user.email noreply@bitbeaniebabies.com
+          git add docs/assets.json
+          git diff --cached --quiet && exit 0
+          git commit -m "holder index: update assets.json"
+          for i in 1 2 3; do git pull --rebase -q && git push && exit 0; sleep 5; done; exit 1
