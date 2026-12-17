@@ -70,7 +70,17 @@ try {
 // giveaways (read-only): free mints by the admin wallet carry memo "bbfor:<winner> bbgift"
 try {
   const sigs = await conn.getSignaturesForAddress(new PublicKey(want.MAINNET_ADMIN_KEY), { limit: 1000 }, 'confirmed');
-  const gifts = sigs.filter((s) => !s.err && (s.memo || '').includes('bbgift'));
+  // the memo field in this list is not always filled in, so read the newest admin txs themselves
+  const gifts = [];
+  for (const s of sigs.slice(0, 300)) {
+    if (s.err) continue;
+    let memo = s.memo || '';
+    if (!memo) {
+      const tx = await conn.getParsedTransaction(s.signature, { maxSupportedTransactionVersion: 0 });
+      memo = (tx?.transaction.message.instructions || []).filter((i) => i.program === 'spl-memo').map((i) => i.parsed).join(' ');
+    }
+    if (memo.includes('bbgift')) gifts.push({ ...s, memo });
+  }
   console.log('GIVEAWAYS', gifts.length);
   for (const g of gifts) console.log('GIFT', new Date((g.blockTime || 0) * 1000).toISOString(), (g.memo.match(/bbfor:([1-9A-HJ-NP-Za-km-z]{32,44})/) || [])[1]);
 } catch (e) { console.log('giveaway count failed', e.message?.slice(0, 120)); }
