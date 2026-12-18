@@ -57,7 +57,7 @@ function card(m, img, extra = '') {
   const ed = trait(m, 'Edition');
   return `<article class="card"><div class="ph"><span class="tier" style="background:${TIER_COL[tier] || '#555'}">${esc(tier)}</span>${ed ? `<span class="ed">${esc(ed.replace(' of ', '/'))}</span>` : ''}<img src="${esc(img || m.image)}" alt="${esc(m.name)}" loading="lazy"></div>
   <div class="body">${rankBadge(rankOf(m))}<h3>${esc(c.n || m.name)}</h3><div class="v">${esc([c.a, c.v, c.y].filter(Boolean).join(' · '))}</div>
-  <div class="chips">${chips}</div>${rankOf(m) && site.odds ? '<a class="what" href="rarity.html">What do the rank and % mean?</a>' : ''}
+  <div class="chips">${chips}</div>${rankOf(m) && site.odds ? '<a class="what" href="/rarity">What do the rank and % mean?</a>' : ''}
   ${c.w ? `<p>${esc(c.w)}</p>` : ''}${c.src ? `<a class="srcl" href="${esc(c.src)}" target="_blank" rel="noopener">Photo and details: Beaniepedia</a>` : ''}${extra}</div></article>`;
 }
 // Fresh Arweave uploads take a few minutes to appear on arweave.net, but Turbo's gateway has them at once.
