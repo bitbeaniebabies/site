@@ -275,8 +275,9 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 .bhead .lead{max-width:620px}
 .bx{display:inline-flex;align-items:center;gap:8px}
 .filters{display:flex;gap:8px;flex-wrap:wrap;margin:26px 0 30px}
-.filters span{font:800 14px Nunito;border:2px solid var(--line);border-radius:999px;padding:6px 14px;color:var(--mute);background:var(--card)}
-.filters span.on{background:var(--org);color:#1b0f00;border-color:var(--edge);box-shadow:3px 3px 0 var(--edge)}
+.filters button{cursor:pointer;font:800 14px Nunito;border:2px solid var(--line);border-radius:999px;padding:6px 14px;color:var(--mute);background:var(--card)}
+.filters button:hover{color:var(--ink);border-color:var(--org)}
+.filters button.on{background:var(--org);color:#1b0f00;border-color:var(--edge);box-shadow:3px 3px 0 var(--edge)}
 .filters em{font-style:normal;font:400 11px Silkscreen,monospace;margin-left:6px;opacity:.8}
 .cork{background:radial-gradient(rgba(0,0,0,.18) 1.2px,transparent 1.7px) 0 0/9px 9px,radial-gradient(rgba(255,220,170,.10) 1px,transparent 1.5px) 4px 5px/11px 11px,#8a6038;border:3px solid var(--edge);border-radius:18px;box-shadow:inset 0 0 0 8px #4a2f17,8px 8px 0 var(--edge);padding:clamp(22px,4vw,44px)}
 .bpost{position:relative;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);background:var(--card);border:3px solid var(--edge);border-radius:14px;box-shadow:6px 6px 0 rgba(7,3,12,.85);transform:rotate(-.4deg)}
@@ -305,10 +306,12 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 .slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
 .slot{aspect-ratio:1;border:2px dashed var(--line);border-radius:12px;display:grid;place-items:center;text-align:center;color:var(--mute);font-size:13px;font-weight:700;padding:10px;background:repeating-linear-gradient(45deg,#1b1328 0 14px,#20172f 14px 28px)}
 .slot b{display:block;font-size:30px;color:#5d4880;margin-bottom:6px}
+.bpost+.bpost{margin-top:44px}
+.bempty{background:var(--card);border:3px dashed var(--line);border-radius:14px;padding:40px 20px;text-align:center;color:var(--mute);font-weight:700;margin:0}.bempty a{color:var(--gold)}
 .bmore{margin:40px 0 0;text-align:center;color:#f3e3c8;font-weight:700;font-size:15px;background:rgba(0,0,0,.25);border-radius:10px;padding:12px}
 .bmore a{color:var(--gold)}
 @media(max-width:900px){.bpost{grid-template-columns:minmax(0,1fr);transform:none}.bleft{border-right:0;border-bottom:3px solid var(--edge)}.bpic{border-radius:11px 11px 0 0}.bleft .tw{margin:16px}.slots{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:560px){.cork{padding:22px 12px;box-shadow:inset 0 0 0 5px #4a2f17,5px 5px 0 var(--edge)}.btxt{padding:18px 16px}.reps{padding:16px}.meta time{margin-left:0;width:100%}.bact .btn{flex:1 1 100%}.filters{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:20px calc(-1 * max(4vw,18px)) 24px;padding:0 max(4vw,18px) 4px}.filters span{flex:none}}
+@media(max-width:560px){.cork{padding:22px 12px;box-shadow:inset 0 0 0 5px #4a2f17,5px 5px 0 var(--edge)}.btxt{padding:18px 16px}.reps{padding:16px}.meta time{margin-left:0;width:100%}.bact .btn{flex:1 1 100%}.filters{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:20px calc(-1 * max(4vw,18px)) 24px;padding:0 max(4vw,18px) 4px}.filters button{cursor:pointer;flex:none}}
 </style><style>
 .links a,nav .btn{white-space:nowrap}
 .links .more{display:none;position:relative;flex:none}
@@ -337,9 +340,9 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 <section class="sec"><div class="wrap">
   <div class="head bhead"><div><h2>Beanie Board</h2><p class="lead">Everything we post on X, pinned in one place: giveaways, stories and community calls. Join in on X, and the best replies end up right here on the board.</p></div>
   <a class="btn alt bx" href="https://x.com/bitBeanies" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M18.9 2H22l-6.8 7.8L23 22h-6.2l-4.8-6.3L6.4 22H3.3l7.3-8.3L1 2h6.3l4.4 5.8zm-1.1 18h1.7L6.3 3.9H4.5z"/></svg> Follow @bitBeanies</a></div>
-  <div class="filters" aria-hidden="true"><span class="on">All <em>1</em></span><span>Giveaways <em>1</em></span><span>Stories <em>0</em></span><span>Winners <em>0</em></span></div>
+  <div class="filters" role="group" aria-label="Filter posts"><button type="button" data-f="all" class="on" aria-pressed="true">All <em></em></button><button type="button" data-f="giveaway" aria-pressed="false">Giveaways <em></em></button><button type="button" data-f="story" aria-pressed="false">Stories <em></em></button><button type="button" data-f="winners" aria-pressed="false">Winners <em></em></button></div>
   <div class="cork">
-    <article class="bpost" id="did-you-own-90s">
+    <article class="bpost" id="did-you-own-90s" data-tags="giveaway">
       <img class="pin" src="heart-logo.png" alt="">
       <div class="bleft"><div class="bpic"><img src="board/did-you-own-90s.webp" alt="Retro computer window MyBeanies.exe asking: Did you own Beanie Babies in the nineties?" width="1600" height="900"></div>
         <div class="tw"><div class="who"><img src="heart-logo.png" alt="">bitBeanieBabies <span>@bitBeanies</span></div>
@@ -350,16 +353,20 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
       <div class="btxt">
         <div class="meta"><span class="chip give">Giveaway</span><span class="chip open">Open now</span><time datetime="2026-12-18">DEC 18, 2026</time></div>
         <h3>Did you own Beanie Babies in the 90s?</h3>
-        <ol class="how"><li><span>Find your old Beanies (or your parents' 👀)</span></li><li><span>Take a photo, tag protectors and all</span></li><li><span>Post it on X and tag <b>@bitBeanies</b>. Add the story if there is one</span></li></ol>
+        <ol class="how"><li><span>Find your old Beanies (or your parents')</span></li><li><span>Take a photo, tag protectors and all</span></li><li><span>Post it on X and tag <b>@bitBeanies</b>. Add the story if there is one</span></li></ol>
         <div class="prize"><i>🎁</i><div><b>Prize: a free bitBeanieBabies NFT</b><span>For the best and funniest ones.</span></div></div>
         <div class="bact"><a class="btn" href="https://x.com/intent/post?text=My%20real%20Beanie%20Babies%20from%20the%2090s%20%F0%9F%A7%B8%20%40bitBeanies" target="_blank" rel="noopener">Post my Beanies</a><a class="btn alt" href="https://x.com/bitBeanies/status/2133883145019662806" target="_blank" rel="noopener">See it on X</a></div>
       </div>
       <div class="reps"><h4>From the community</h4><p>The best photos and stories from your posts get pinned here, and the winners get a heart.</p>
         <div class="slots"><div class="slot"><div><b>♥</b>Your Beanies here</div></div><div class="slot"><div><b>♥</b>Your Beanies here</div></div><div class="slot"><div><b>♥</b>Your Beanies here</div></div><div class="slot"><div><b>♥</b>Your Beanies here</div></div></div></div>
     </article>
+    <p class="bempty" hidden>Nothing here yet. The first one gets pinned soon, <a href="https://x.com/bitBeanies" target="_blank" rel="noopener">follow @bitBeanies</a> so you don't miss it.</p>
     <p class="bmore">More posts get pinned here as we post them. Don't miss one: <a href="https://x.com/bitBeanies" target="_blank" rel="noopener">follow @bitBeanies on X</a>.</p>
   </div>
 </div></section>
 <footer><div class="wrap"><span class="fl"><a class="fx" href="https://x.com/bitBeanies" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M18.9 2H22l-6.8 7.8L23 22h-6.2l-4.8-6.3L6.4 22H3.3l7.3-8.3L1 2h6.3l4.4 5.8zm-1.1 18h1.7L6.3 3.9H4.5z"/></svg> @bitBeanies</a></span><span>Not affiliated with Ty Inc. Beanie Babies is a trademark of Ty Inc. Beanie stories from Beaniepedia.</span></div></footer>
 <script>document.addEventListener("click",function(e){document.querySelectorAll("details.more[open]").forEach(function(d){if(!d.contains(e.target))d.open=false})})</script>
+<script>(function(){var bs=document.querySelectorAll('.filters button'),ps=document.querySelectorAll('.bpost'),em=document.querySelector('.bempty');
+bs.forEach(function(b){var f=b.dataset.f,n=0;ps.forEach(function(p){if(f=='all'||(' '+p.dataset.tags+' ').indexOf(' '+f+' ')>-1)n++});b.querySelector('em').textContent=n;
+b.addEventListener('click',function(){var k=0;bs.forEach(function(x){x.classList.toggle('on',x==b);x.setAttribute('aria-pressed',x==b)});ps.forEach(function(p){var show=f=='all'||(' '+p.dataset.tags+' ').indexOf(' '+f+' ')>-1;p.hidden=!show;if(show)k++});em.hidden=k>0;})});})();</script>
 </body></html>
