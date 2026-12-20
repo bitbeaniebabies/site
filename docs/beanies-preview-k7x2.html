@@ -1060,11 +1060,16 @@ const MUSIC=(()=>{let ctx,src,gain,buf,on=false;
       t0+=prog.length*4*BEAT}
     let mx=0;for(const v of out)mx=Math.max(mx,Math.abs(v));for(let i=0;i<L;i++)out[i]*=.85/mx;
     return out}
+  let sg;
   function start(){if(!ctx){const AC=window.AudioContext||window.webkitAudioContext;ctx=new AC();gain=ctx.createGain();gain.gain.value=.3;gain.connect(ctx.destination);
       const d=build(ctx.sampleRate);buf=ctx.createBuffer(1,d.length,ctx.sampleRate);buf.getChannelData(0).set(d)}
-    ctx.resume();src=ctx.createBufferSource();src.buffer=buf;src.loop=true;src.connect(gain);
-    gain.gain.cancelScheduledValues(ctx.currentTime);gain.gain.setValueAtTime(0,ctx.currentTime);gain.gain.linearRampToValueAtTime(.3,ctx.currentTime+.6);src.start()}
-  function stop(){if(src){try{src.stop()}catch(e){}src.disconnect();src=null}}
+    ctx.resume();stop(0);const now=ctx.currentTime;
+    src=ctx.createBufferSource();src.buffer=buf;src.loop=true;sg=ctx.createGain();src.connect(sg);sg.connect(gain);
+    sg.gain.setValueAtTime(0,now);sg.gain.linearRampToValueAtTime(1,now+.6);src.start()}
+  // fade out (like the fade in), then stop
+  function stop(fade=.6){if(!src)return;const s0=src,g0=sg,now=ctx.currentTime;src=null;sg=null;
+    g0.gain.cancelScheduledValues(now);g0.gain.setValueAtTime(g0.gain.value,now);g0.gain.linearRampToValueAtTime(0,now+fade);
+    try{s0.stop(now+fade+.05)}catch(e){}s0.onended=()=>{s0.disconnect();g0.disconnect()}}
   function paint(){const b=document.getElementById('mus');if(!b)return;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.title=on?'Music on (click to mute)':'Music off (click to play)';b.innerHTML=on?'♪<span>Music on</span>':'♪<span>Music off</span>'}
   function set(v){on=v;try{localStorage.setItem('bbMusic',on?'1':'0')}catch(e){}on?start():stop();paint()}
   document.addEventListener('click',e=>{if(e.target.closest('#mus'))set(!on)});
