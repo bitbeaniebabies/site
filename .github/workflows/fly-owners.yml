@@ -18,9 +18,10 @@ jobs:
         env: { RPC: "${{ secrets.MAINNET_RPC_URL }}" }
         run: |
           [ -n "$FLY_API_TOKEN" ] || { echo "FLY_API_TOKEN secret is missing"; exit 1; }
-          flyctl apps list
-          flyctl status -a bitbeanies-owners >/dev/null 2>&1 || flyctl apps create bitbeanies-owners --org "$(flyctl orgs list --json | jq -r 'keys[0]')"
-          flyctl volumes list -a bitbeanies-owners | grep -q owners_data || flyctl volumes create owners_data --size 1 --region ams -a bitbeanies-owners --yes
+          flyctl status -a bitbeanies-owners >/dev/null 2>&1 || flyctl apps list --json 2>/dev/null | grep -q '"bitbeanies-owners"' || flyctl apps create bitbeanies-owners --org "$(flyctl orgs list --json | jq -r 'keys[0]')"
+          R=$(flyctl platform regions --json | jq -r '.[] | (.code // .Code)' | grep -m1 -x -E 'ams|fra|lhr|cdg|arn|waw' || true); R=${R:-fra}; echo "region $R"
+          sed -i "s/^primary_region = .*/primary_region = \"$R\"/" fly.toml
+          flyctl volumes list -a bitbeanies-owners 2>/dev/null | grep -q owners_data || flyctl volumes create owners_data --size 1 --region "$R" -a bitbeanies-owners --yes
           echo "$RPC" | grep -q . && flyctl secrets set RPC_URL="$RPC" -a bitbeanies-owners --stage
           flyctl deploy --remote-only --ha=false -a bitbeanies-owners
       - run: |

@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Beanies · bitBeanieBabies</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="description" content="All 2,010 bitBeanieBabies: 60 designs by tier, every minted copy, rarity ranks and owner pages.">
+<link rel="icon" href="/favicon.png"><link rel="apple-touch-icon" href="/heart-logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@400;600;700;800&family=Silkscreen&family=Caveat:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--grail:#e4313b;--rare:#8a4dff;--unc:#1f9e72;--com:#6f5f86;--gold:#ffd23f;--org:#ff9a2e}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}html{height:100%}
+body{font:16px/1.5 Nunito,system-ui,sans-serif;color:#f1ecf7;overflow-x:hidden;min-height:100vh}
+button{font:inherit;color:inherit;cursor:pointer}
+img{display:block}
+.pix{image-rendering:pixelated}
+
+/* ---------- shared layout ---------- */
+.top{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:22px;padding:14px 36px;backdrop-filter:blur(8px)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;margin-right:auto;cursor:pointer}
+.brand img{width:34px;height:34px}
+.crumbs{display:flex;gap:8px;align-items:center;font-weight:700;opacity:.9}
+.crumbs a{cursor:pointer;opacity:.7;color:inherit;text-decoration:none}.crumbs a:hover{opacity:1}
+.stat{display:flex;gap:18px}
+.stat div{display:flex;flex-direction:column;align-items:flex-end;line-height:1.1}
+.stat b{font-size:20px}.stat span{font-size:12px;opacity:.65;text-transform:uppercase;letter-spacing:.08em}
+main{position:relative;z-index:1;padding:8px 36px 80px;max-width:1600px;margin:0 auto}
+.view{animation:viewIn .45s cubic-bezier(.2,.8,.2,1)}
+@keyframes viewIn{from{opacity:0;transform:scale(.96) translateY(10px)}to{opacity:1;transform:none}}
+.bar{display:flex;align-items:center;gap:14px;margin:18px 0 8px}
+.bar h1{margin:0 auto 0 0}
+.chips{display:flex;gap:8px}
+.chip{border:0;padding:7px 14px;border-radius:999px;font-weight:700;font-size:14px}
+.search{padding:9px 14px;border-radius:10px;border:0;font:inherit;width:200px}
+
+.tier{margin:26px 0 8px}
+.tierhead{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.tierhead .gem{width:22px;height:22px;transform:rotate(45deg);border-radius:4px}
+.tierhead h2{margin:0;font-size:22px}
+.tierhead .cnt{opacity:.65;font-weight:700;font-size:14px}
+.tierhead .line{flex:1;height:2px;opacity:.35}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--cw,138px),1fr));gap:var(--gap,10px);perspective:900px}
+
+/* card base */
+.card{position:relative;aspect-ratio:4/5;border-radius:10px;overflow:visible;transform-style:preserve-3d;transition:transform .22s cubic-bezier(.2,.8,.2,1),filter .2s,opacity .2s,box-shadow .22s;will-change:transform}
+.card .in{position:absolute;inset:0;border-radius:inherit;overflow:hidden}
+.card .art{position:absolute;left:50%;bottom:16%;width:96%;transform:translateX(-50%);transition:transform .25s}
+.card .nm{position:absolute;left:0;right:0;bottom:0;padding:5px 8px;font-weight:800;font-size:13px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .rk{position:absolute;top:6px;left:7px;font:12px Silkscreen,monospace;opacity:.9}
+.card .fd{position:absolute;top:6px;right:6px;font-size:11px;font-weight:800;padding:1px 6px;border-radius:6px;background:rgba(0,0,0,.55)}
+.card .shine{position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .2s;background:radial-gradient(circle at var(--mx,50%) var(--my,30%),rgba(255,255,255,.12),transparent 60%)}
+.card.open{cursor:pointer}
+.card.open:hover .shine{opacity:1}
+.card.locked{cursor:not-allowed}
+.card.locked .q{position:absolute;inset:0;display:grid;place-items:center;font:800 44px "Baloo 2";opacity:.35}
+.card.locked .lk{position:absolute;bottom:8px;left:0;right:0;text-align:center;font-size:11px;font-weight:800;letter-spacing:.12em;opacity:.45;text-transform:uppercase}
+.grid:has(.card.open:hover) .card:not(:hover){filter:brightness(.55) saturate(.7)}
+
+/* variant cards (level 2): full NFT art */
+.vcard .art{position:absolute;inset:0;width:100%;height:100%;left:0;bottom:0;transform:none;object-fit:cover}
+.vcard{aspect-ratio:1/1.18}
+.vcard .in{background:#000}
+.vcard .vimg{position:absolute;left:0;right:0;top:0;aspect-ratio:1/1;overflow:hidden}
+.vcard .vimg img{width:100%;height:100%}
+.vcard .nm{display:flex;justify-content:space-between;gap:6px}
+.vcard .nm i{font-style:normal;font:11px Silkscreen,monospace;opacity:.8;align-self:center}
+
+/* level 2 header */
+.hero2{display:grid;grid-template-columns:300px 1fr auto;gap:34px;align-items:center;margin:16px 0 8px;padding:24px 30px;border-radius:16px;position:relative;overflow:hidden}
+.hero2 .big{width:300px;height:300px;position:relative}
+.hero2 .big img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 18px 18px rgba(0,0,0,.5));animation:bob 4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-8px)}}
+.hero2 h1{margin:4px 0 2px;font-size:52px;line-height:1}
+.hero2 p{max-width:620px;opacity:.85;margin:10px 0 0}
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;font-weight:800;font-size:13px;color:#fff}
+.meter{min-width:220px;text-align:right}
+.meter b{font-size:44px;line-height:1}
+.meter .track{height:10px;border-radius:6px;background:rgba(255,255,255,.12);margin-top:8px;overflow:hidden}
+.meter .track i{display:block;height:100%}
+.sortrow{display:flex;justify-content:space-between;align-items:center;margin:22px 0 12px;opacity:.85;font-weight:700}
+
+/* ---------- level 3: hero page ---------- */
+.hero3{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:40px;min-height:calc(100vh - 150px);align-items:center;position:relative}
+.stage{position:relative;height:640px;perspective:1100px;display:grid;place-items:center}
+.stage .floor{position:absolute;bottom:58px;left:50%;width:520px;height:120px;transform:translateX(-50%);border-radius:50%;filter:blur(2px)}
+.stage .ring{position:absolute;bottom:72px;left:50%;width:440px;height:92px;transform:translateX(-50%);border-radius:50%;border:2px solid;opacity:.6;animation:pulse 3s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.25;transform:translateX(-50%) scale(1.06)}}
+.stage .beam{position:absolute;top:-80px;left:50%;width:520px;height:720px;transform:translateX(-50%);clip-path:polygon(38% 0,62% 0,100% 100%,0 100%);opacity:.18;pointer-events:none}
+.model{position:relative;width:430px;height:430px;transform-style:preserve-3d;transition:transform .15s linear;margin-bottom:70px}
+.model .face{position:absolute;inset:0;border-radius:18px;overflow:hidden;box-shadow:0 40px 60px rgba(0,0,0,.55)}
+.model .face img{width:100%;height:100%}
+.model .gl{position:absolute;inset:0;border-radius:18px;pointer-events:none;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.09) 46%,transparent 60%);background-size:250% 100%;background-position:var(--gx,50%) 0;mix-blend-mode:screen}
+.model .edge{position:absolute;inset:-3px;border-radius:21px;transform:translateZ(-14px)}
+.floatwrap{animation:bob 5s ease-in-out infinite}
+.sparks i{position:absolute;width:4px;height:4px;border-radius:50%;opacity:0;animation:rise 5s linear infinite}
+@keyframes rise{0%{opacity:0;transform:translateY(0)}15%{opacity:.9}100%{opacity:0;transform:translateY(-420px)}}
+.info .over{font-weight:800;letter-spacing:.14em;text-transform:uppercase;font-size:13px;opacity:.75}
+.info h1{margin:6px 0 4px;font-size:66px;line-height:.95}
+.info .sub{font-size:20px;opacity:.85;font-weight:700}
+.rankbox{display:flex;gap:26px;margin:22px 0;align-items:flex-end}
+.rankbox .r b{display:block;font-size:46px;line-height:1}
+.rankbox .r span{font-size:12px;text-transform:uppercase;letter-spacing:.1em;opacity:.65}
+.abil{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:20px 0}
+.ab{padding:12px;border-radius:12px;position:relative}
+.ab .k{font-size:11px;text-transform:uppercase;letter-spacing:.1em;opacity:.65}
+.ab .v{font-weight:800;font-size:16px;line-height:1.2;margin:4px 0 8px}
+.ab .p{font:12px Silkscreen,monospace;opacity:.85}
+.ab .t{height:5px;border-radius:3px;background:rgba(255,255,255,.12);margin-top:5px;overflow:hidden}.ab .t i{display:block;height:100%}
+.lore{opacity:.85;max-width:600px}
+.lore b{opacity:1}
+.btns{display:flex;gap:10px;margin-top:22px;flex-wrap:wrap}
+.btns a.btn{text-decoration:none;display:inline-flex;align-items:center}
+.btn{border:0;padding:12px 20px;border-radius:10px;font-weight:800}
+.owner{margin-top:14px;font-size:14px;opacity:.7}
+.arrow{position:absolute;top:44%;width:54px;height:54px;border-radius:50%;border:0;font-size:24px;z-index:5;display:grid;place-items:center}
+.arrow.l{left:4px}.arrow.r{right:4px}
+.strip{display:flex;gap:8px;margin-top:26px;overflow-x:auto;padding:4px 4px 8px}
+.strip .s{width:64px;height:64px;border-radius:8px;overflow:hidden;flex:none;cursor:pointer;opacity:.55;transition:.15s;outline:2px solid transparent}
+.strip .s img{width:100%;height:100%}
+.strip .s:hover,.strip .s.on{opacity:1;transform:translateY(-3px)}
+.strip .s.lockd{display:grid;place-items:center;font-weight:800;cursor:default;opacity:.35}
+
+
+.switch{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:60;display:flex;gap:6px;padding:6px;border-radius:14px;background:rgba(10,8,16,.85);box-shadow:0 8px 30px rgba(0,0,0,.5);font-family:Nunito}
+.switch button{border:0;background:transparent;color:#cbbfdc;padding:8px 14px;border-radius:9px;font-weight:800;font-size:14px}
+.switch button.on{background:#fff;color:#140d1d}
+.switch .lbl{align-self:center;color:#8c7fa0;font-size:12px;font-weight:800;padding:0 6px;text-transform:uppercase;letter-spacing:.08em}
+
+/* =========================================================
+   THEME A: ARENA (Dota-like dark, gold, cinematic)
+   ========================================================= */
+.tA{background:#0b0e13;font-family:"Barlow Condensed",Nunito,sans-serif;font-size:17px}
+.tA::before{content:"";position:fixed;inset:0;background:radial-gradient(ellipse at 50% -10%,rgba(160,120,60,.25),transparent 60%),radial-gradient(ellipse at 50% 120%,rgba(60,90,140,.22),transparent 60%);pointer-events:none}
+.tA .top{background:linear-gradient(#07090ccc,#07090c99);border-bottom:1px solid #2a2f38}
+.tA h1,.tA h2,.tA .brand,.tA .info h1,.tA .hero2 h1{font-family:Cinzel,serif;letter-spacing:.04em}
+.tA .bar h1{font-size:34px;color:#e9dcc0}
+.tA .chip{background:#1a1f28;color:#9aa4b2;text-transform:uppercase;letter-spacing:.08em;border-radius:3px}
+.tA .chip.on{background:#c9a35b;color:#15110a}
+.tA .search{background:#141920;color:#dfe6ef;border:1px solid #2a313c;border-radius:3px}
+.tA .tierhead h2{color:#e9dcc0;text-transform:uppercase;font-size:20px;letter-spacing:.12em}
+.tA .tierhead .line{background:linear-gradient(90deg,#c9a35b,transparent)}
+.tA .grid{--cw:132px;--gap:6px}
+.tA .card{border-radius:3px}
+.tA .card .in{background:linear-gradient(180deg,#232a35,#0f1319);box-shadow:inset 0 0 0 1px #000,0 2px 6px rgba(0,0,0,.6)}
+.tA .card.open .in::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 50%,rgba(0,0,0,.85));pointer-events:none}
+.tA .card .nm{z-index:2;text-transform:uppercase;letter-spacing:.06em;font-family:"Barlow Condensed";font-size:15px;text-align:center;opacity:0;transform:translateY(6px);transition:.2s}
+.tA .card:hover .nm{opacity:1;transform:none}
+.tA .card .rk{z-index:2;color:#c9a35b}
+.tA .card.open:hover{transform:scale(1.32) translateZ(40px);z-index:10;box-shadow:0 0 0 2px var(--tc),0 0 26px var(--tc),0 20px 40px rgba(0,0,0,.8)}
+.tA .vcard.open:hover{transform:scale(1.12) translateZ(30px)}
+.tA .card.open:hover .art{transform:translateX(-50%) scale(1.08) translateY(-4px)}
+.tA .card.locked .in{background:repeating-linear-gradient(135deg,#14181e 0 6px,#11151a 6px 12px);box-shadow:inset 0 0 0 1px #000}
+.tA .card.locked .q{color:#3b4350;opacity:1}
+.tA .vcard .nm{opacity:1;transform:none;background:#0b0e13;font-size:14px}
+.tA .hero2{background:linear-gradient(90deg,#141a23,#0d1117);border:1px solid #2a313c;border-radius:4px}
+.tA .hero2::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 15% 50%,var(--tcg),transparent 45%)}
+.tA .hero2>*{position:relative}
+.tA .stage .floor{background:radial-gradient(ellipse,var(--tcg),transparent 70%)}
+.tA .stage .ring{border-color:var(--tc)}
+.tA .stage .beam{background:linear-gradient(#e9dcc0,transparent)}
+.tA .model .edge{background:#c9a35b}
+.tA .sparks i{background:#ffd98a}
+.tA .info .over{color:#c9a35b}
+.tA .info h1{color:#f3e7cc}
+.tA .ab{background:#141920;border:1px solid #2a313c;border-radius:4px}
+.tA .btn{background:#c9a35b;color:#15110a;border-radius:3px;text-transform:uppercase;letter-spacing:.06em}
+.tA .btn.g{background:#1a1f28;color:#dfe6ef;border:1px solid #2a313c}
+.tA .arrow{background:#141920cc;color:#e9dcc0;border:1px solid #c9a35b66}
+.tA .strip .s.on{outline-color:#c9a35b}
+
+/* =========================================================
+   THEME B: TOY SHELF 3D (glass display cabinet, lit shelves)
+   ========================================================= */
+.tB{background:#120a1d;font-family:Nunito}
+.tB::before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 0%,rgba(255,154,46,.18),transparent 55%),linear-gradient(#1b0f2b,#0b0612)}
+.tB .top{background:#120a1dcc;border-bottom:1px solid #3a2656}
+.tB h1,.tB h2,.tB .brand{font-family:"Baloo 2"}
+.tB .bar h1{font-size:40px}
+.tB .chip{background:#2a1a3e;color:#cdb9e6}.tB .chip.on{background:var(--org);color:#1b0f00}
+.tB .search{background:#2a1a3e;color:#fff}
+.tB .tier{padding:22px 26px 0;border-radius:20px;background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.015));border:1px solid rgba(255,255,255,.07);box-shadow:inset 0 30px 60px -30px var(--tcg)}
+.tB .tierhead .gem{box-shadow:0 0 14px var(--tc)}
+.tB .tierhead .line{background:linear-gradient(90deg,var(--tc),transparent)}
+.tB .grid{--cw:150px;--gap:22px 14px;transform:rotateX(9deg);transform-origin:50% 100%;padding-bottom:28px;background:linear-gradient(transparent calc(100% - 26px),#3b2552 calc(100% - 26px),#24163a calc(100% - 12px),transparent calc(100% - 12px))}
+.tB .card{border-radius:14px}
+.tB .card .in{background:radial-gradient(circle at 50% 35%,var(--tcl),#1d1230 75%);box-shadow:inset 0 0 0 2px rgba(255,255,255,.12),0 14px 18px -6px rgba(0,0,0,.7)}
+.tB .card::after{content:"";position:absolute;left:8%;right:8%;bottom:-12px;height:14px;border-radius:50%;background:rgba(0,0,0,.55);filter:blur(5px);transform:translateZ(-1px);transition:.22s}
+.tB .card .nm{text-align:center;background:linear-gradient(transparent,rgba(0,0,0,.7));font-size:14px}
+.tB .card.open:hover{transform:translateY(-5px) translateZ(14px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));z-index:10}
+.tB .card.open:hover::after{transform:translateY(5px) scale(.92);opacity:.7}
+.tB .card.open:hover .art{transform:translateX(-50%) translateZ(8px) scale(1.05)}
+.tB .card.locked .in{background:linear-gradient(160deg,#2a2236,#181221);box-shadow:inset 0 0 0 2px rgba(255,255,255,.06)}
+.tB .card.locked .in::before{content:"";position:absolute;inset:10% 14% 22%;border-radius:12px;background:#0e0a14;opacity:.6;clip-path:polygon(50% 0,90% 25%,100% 70%,70% 100%,30% 100%,0 70%,10% 25%)}
+.tB .card.locked .q{color:#8c7aa6}
+.tB .grid:has(.card.open:hover) .card:not(:hover){filter:brightness(.7)}
+.tB .hero2{background:radial-gradient(circle at 15% 50%,var(--tcg),transparent 50%),#1d1230;border:1px solid #3a2656;border-radius:22px}
+.tB .stage .floor{background:radial-gradient(ellipse,#ff9a2e55,transparent 70%)}
+.tB .stage .ring{border-color:var(--org)}
+.tB .stage .beam{background:linear-gradient(#ffd23f,transparent)}
+.tB .model .edge{background:var(--tc)}
+.tB .sparks i{background:var(--gold)}
+.tB .info .over{color:var(--org)}
+.tB .info h1{font-family:"Baloo 2"}
+.tB .ab{background:#24163a;border:1px solid #3a2656}
+.tB .btn{background:var(--org);color:#1b0f00;border-radius:12px}
+.tB .btn.g{background:#2a1a3e;color:#fff}
+.tB .arrow{background:#2a1a3ecc;color:#fff}
+.tB .strip .s.on{outline-color:var(--org)}
+
+/* =========================================================
+   THEME C: PIXEL ARCADE (site colours, chunky toy boxes)
+   ========================================================= */
+.tC{background:#160d22;font-family:Nunito}
+.tC::before{content:"";position:fixed;inset:0;pointer-events:none;background-image:radial-gradient(rgba(255,255,255,.04) 1px,transparent 1px);background-size:6px 6px}
+.tC::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;background:repeating-linear-gradient(transparent 0 2px,rgba(0,0,0,.12) 2px 3px)}
+.tC .top{background:#1f1430;border-bottom:3px solid #07030c}
+.tC h1,.tC h2,.tC .info h1,.tC .hero2 h1{font-family:Silkscreen,monospace;font-weight:400;letter-spacing:0}
+.tC .brand{font-family:"Baloo 2"}
+.tC .bar h1{font-size:34px;color:var(--gold);text-shadow:3px 3px 0 #07030c}
+.tC .chip{background:#281a3b;color:#b6a6c9;border:3px solid #07030c;border-radius:8px;box-shadow:3px 3px 0 #07030c}
+.tC .chip.on{background:var(--gold);color:#1b0f00}
+.tC .search{background:#281a3b;color:#fff;border:3px solid #07030c;box-shadow:3px 3px 0 #07030c}
+.tC .tierhead h2{font-size:20px;color:var(--tc2,#fff)}
+.tC .tierhead .gem{border-radius:0;transform:none;box-shadow:3px 3px 0 #07030c}
+.tC .tierhead .line{background:repeating-linear-gradient(90deg,var(--tc) 0 8px,transparent 8px 14px);opacity:.6}
+.tC .grid{--cw:136px;--gap:14px}
+.tC .card{border-radius:10px}
+.tC .card .in{background:linear-gradient(180deg,var(--tc),#281a3b 70%);border:3px solid #07030c;box-shadow:5px 5px 0 #07030c}
+.tC .card .art{image-rendering:pixelated}
+.tC .card .nm{background:#07030c;font-family:Silkscreen,monospace;font-weight:400;font-size:11px;text-align:center}
+.tC .card .rk{background:#07030c;color:var(--gold);padding:0 4px;border-radius:3px;top:5px;left:5px}
+.tC .card.open:hover{transform:translate(-4px,-8px) rotate(-2deg) scale(1.08);z-index:10}
+.tC .card.open:hover .in{box-shadow:10px 14px 0 #07030c}
+.tC .card.open:hover .art{animation:hop .5s steps(4) infinite alternate}
+@keyframes hop{to{transform:translateX(-50%) translateY(-6px)}}
+.tC .card.locked .in{background:repeating-conic-gradient(#2a2038 0 25%,#221a2e 0 50%) 0 0/16px 16px;border:3px solid #07030c;box-shadow:5px 5px 0 #07030c}
+.tC .card.locked .q{font-family:Silkscreen;color:#5d4d74;opacity:1}
+.tC .hero2{background:#281a3b;border:3px solid #07030c;box-shadow:6px 6px 0 #07030c;border-radius:14px}
+.tC .hero2 h1{font-size:40px}
+.tC .hero2 .big img{image-rendering:pixelated}
+.tC .stage .floor{background:repeating-linear-gradient(90deg,#33224a 0 10px,#281a3b 10px 20px);border-radius:50%;opacity:.9;filter:none}
+.tC .stage .ring{border:3px dashed var(--gold)}
+.tC .stage .beam{display:none}
+.tC .model .face{border:4px solid #07030c;box-shadow:12px 12px 0 #07030c;border-radius:14px}
+.tC .model .face img{image-rendering:pixelated}
+.tC .model .edge{display:none}
+.tC .sparks i{background:var(--gold);border-radius:0;width:6px;height:6px}
+.tC .info .over{color:var(--org);font-family:Silkscreen}
+.tC .info h1{font-size:52px;color:#fff;text-shadow:4px 4px 0 #07030c}
+.tC .ab{background:#281a3b;border:3px solid #07030c;box-shadow:4px 4px 0 #07030c}
+.tC .btn{background:var(--org);color:#1b0f00;border:3px solid #07030c;box-shadow:4px 4px 0 #07030c;border-radius:12px}
+.tC .btn.g{background:#33224a;color:#fff}
+.tC .arrow{background:var(--gold);color:#1b0f00;border:3px solid #07030c;box-shadow:3px 3px 0 #07030c;border-radius:10px}
+.tC .strip .s{border:3px solid #07030c}.tC .strip .s.on{outline-color:var(--gold)}
+
+/* THEME D: B's toy shelf look + C's pixel font + C's hopping Beanies */
+.tD h1,.tD h2,.tD .info h1,.tD .hero2 h1,.tD .info .over{font-family:Silkscreen,monospace;font-weight:400;letter-spacing:0}
+.tD .bar h1{font-size:34px;color:var(--gold);text-shadow:3px 3px 0 #07030c}
+.tD .tierhead h2{font-size:20px;color:var(--tc2)}
+.tD .hero2 h1{font-size:40px}
+.tD .info h1{font-size:52px;text-shadow:4px 4px 0 #07030c}
+.tD .card .nm{font-family:Silkscreen,monospace;font-weight:400;font-size:11px}
+.tD .card.open:hover .art{animation:hopD .9s ease-in-out .12s infinite alternate}
+.tD .card,.tB .card{transition:transform .38s cubic-bezier(.22,.8,.3,1),filter .35s ease,box-shadow .35s ease}
+.tD .card .art,.tB .card .art{transition:transform .38s cubic-bezier(.22,.8,.3,1)}
+.tD .card::after,.tB .card::after{transition:transform .38s cubic-bezier(.22,.8,.3,1),opacity .38s}
+.tD .card .shine{transition:opacity .35s}
+@keyframes hopD{from{transform:translateX(-50%) translateZ(8px) scale(1.05)}to{transform:translateX(-50%) translateZ(8px) scale(1.05) translateY(-5px)}}
+
+#mwrap{transform-style:preserve-3d;will-change:transform,opacity}
+.info.fout>*{opacity:0;transform:translateY(-6px);transition:opacity .18s,transform .18s}
+.info .fin{animation:fadeUp .45s cubic-bezier(.2,.8,.2,1) both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.stage .beam{top:-40px;filter:blur(10px);-webkit-mask-image:linear-gradient(transparent,#000 22%,#000 60%,transparent);mask-image:linear-gradient(transparent,#000 22%,#000 60%,transparent)}
+@media (prefers-reduced-motion: reduce){.info .fin{animation:none}}
+
+#secs{transition:opacity .16s ease,transform .16s ease}
+#secs.sout{opacity:0;transform:translateY(6px)}
+#secs.sin{animation:secIn .35s cubic-bezier(.2,.8,.2,1)}
+@keyframes secIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.chip{transition:background .2s,color .2s}
+
+.backlink{display:inline-flex;align-items:center;gap:10px;margin:14px 0 2px;padding:7px 14px 7px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:rgba(42,26,62,.7);color:#cdb9e6;font:12px Silkscreen,monospace;transition:background .2s,color .2s,border-color .2s}
+.backlink b{font:800 18px Nunito;line-height:1;transition:transform .2s}
+.backlink:hover{background:#2a1a3e;color:#fff;border-color:rgba(255,154,46,.5)}
+.backlink:hover b{transform:translateX(-3px)}
+.hero3>.backlink{position:absolute;top:0;left:0;margin:0;z-index:6}
+
+.ocard{margin-top:16px;padding:12px 14px;border-radius:14px;background:rgba(36,22,58,.75);border:1px solid #3a2656;max-width:640px}
+.orow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.olab{font:11px Silkscreen,monospace;color:var(--org);letter-spacing:.04em}
+.xchip{display:inline-flex;align-items:center;gap:8px;padding:4px 10px 4px 4px;border-radius:999px;background:#120a1d;border:1px solid #4a3368;color:#fff;text-decoration:none;transition:border-color .2s,transform .2s}
+.xchip:hover{border-color:#fff;transform:translateY(-1px)}
+.xchip img{width:28px;height:28px;border-radius:50%;background:#2a1a3e;object-fit:contain}
+.xchip span{display:flex;flex-direction:column;line-height:1.1}
+.xchip b{font-size:13px}.xchip i{font-style:normal;font-size:12px;opacity:.65}
+.wal{font-weight:700;font-size:14px}.nox{font-size:12px;opacity:.5}
+.sale{font-size:12px;font-weight:800;padding:3px 9px;border-radius:999px;color:var(--sc);border:1px solid var(--sc);background:color-mix(in srgb,var(--sc) 12%,transparent)}
+.obtn{margin-left:auto;border:1px solid #4a3368;background:#2a1a3e;color:#cdb9e6;border-radius:999px;padding:6px 12px;font:11px Silkscreen,monospace;transition:.2s}
+.obtn:hover{color:#fff;border-color:var(--org)}
+.onote{margin-top:10px;font-size:14px;display:flex;flex-direction:column;gap:2px}
+.onote b{font-size:15px}.onote span{opacity:.8;font-style:italic}
+.obadges{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.obadges span{font:10px Silkscreen,monospace;padding:4px 8px;border-radius:6px;background:#120a1d;border:1px solid #3a2656;color:#ffd23f}
+.hero3.stg .stage .floor{background:radial-gradient(ellipse,color-mix(in srgb,var(--stg) 45%,transparent),transparent 70%)!important}
+.hero3.stg .stage .ring{border-color:var(--stg)!important}
+.hero3.stg .stage .beam{background:linear-gradient(var(--stg),transparent)!important;opacity:.24}
+.hero3.stg .sparks i{background:var(--stg)!important}
+.stage .floor,.stage .ring,.stage .beam{transition:background .5s,border-color .5s}
+#oed{position:fixed;inset:0;z-index:100;display:grid;place-items:center}
+.oedbg{position:absolute;inset:0;background:rgba(8,4,14,.6);backdrop-filter:blur(3px);animation:fadeUp .2s}
+.oedp{position:relative;width:min(440px,92vw);max-height:90vh;overflow:auto;background:#1d1230;border:1px solid #4a3368;border-radius:18px;padding:18px 20px;box-shadow:0 30px 80px rgba(0,0,0,.6);animation:fadeUp .3s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;gap:12px}
+.oedh{display:flex;align-items:center}.oedh h3{margin:0;font:400 18px Silkscreen,monospace;color:#ffd23f}
+.oedx{margin-left:auto;border:0;background:none;font-size:26px;color:#cdb9e6;width:40px;height:40px}
+.oedn{margin:0;font-size:13px;opacity:.7}
+.oedp label,.oedp .lab{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:700;color:#cdb9e6}
+.oedp input,.oedp textarea{font:16px Nunito,sans-serif;color:#fff;background:#120a1d;border:1px solid #4a3368;border-radius:10px;padding:9px 11px;resize:none}
+.oedp input:focus,.oedp textarea:focus{outline:2px solid var(--org);outline-offset:1px}
+.pre{display:flex;align-items:center;background:#120a1d;border:1px solid #4a3368;border-radius:10px;padding-left:11px}.pre span{opacity:.6}.pre input{border:0;flex:1;background:none}
+.sw{display:flex;gap:8px}.sw button{width:34px;height:34px;border-radius:50%;border:2px solid transparent;color:#cdb9e6;font-weight:800}.sw button.on{border-color:#fff;box-shadow:0 0 0 2px #1d1230 inset}
+.seg{display:flex;gap:6px;flex-wrap:wrap}.seg button{border:1px solid #4a3368;background:#120a1d;color:#cdb9e6;border-radius:999px;padding:7px 12px;font-size:13px;font-weight:700}.seg button.on{background:var(--org);color:#1b0f00;border-color:var(--org)}
+.oedf{display:flex;justify-content:flex-end;gap:10px;margin-top:4px}
+@media (max-width:640px){.obtn{margin-left:0}}
+
+.hero3[data-floor=tiles] .stage .floor{background:repeating-conic-gradient(color-mix(in srgb,var(--stg,#ff9a2e) 45%,#1d1230) 0 25%,#1d1230 0 50%) 0 0/22px 22px!important;filter:none;opacity:.8}
+.hero3[data-floor=rug] .stage .floor{background:repeating-radial-gradient(ellipse,color-mix(in srgb,var(--stg,#ff9a2e) 55%,#1d1230) 0 9px,#2a1a3e 9px 18px)!important;filter:none;opacity:.85}
+.hero3[data-floor=none] .stage .floor,.hero3[data-floor=none] .stage .ring{opacity:0!important}
+.hero3[data-parts=none] .sparks{display:none}
+.hero3[data-parts=hearts] .sparks i,.hero3[data-parts=coins] .sparks i,.hero3[data-parts=stars] .sparks i{background:none!important;width:auto;height:auto;border-radius:0;font:800 16px Nunito;line-height:1}
+.hero3[data-parts=hearts] .sparks i::before{content:"♥";color:var(--stg,#e4313b)}
+.hero3[data-parts=stars] .sparks i::before{content:"★";color:var(--stg,#ffd23f)}
+.hero3[data-parts=coins] .sparks i::before{content:"₿";display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:#f7a600;color:#3a2300;font-size:12px;box-shadow:inset -2px -2px 0 #c27c00}
+#otag{position:absolute;left:7%;bottom:14px;z-index:4;transform-origin:0 50%;animation:tagIn .6s cubic-bezier(.2,.9,.25,1.2),swing 5s ease-in-out .6s infinite;pointer-events:none;display:flex;align-items:center}
+#otag i{display:block;width:26px;height:14px;margin-right:-4px;border:2px solid #d8c8a8;border-right:0;border-radius:10px 0 0 10px;opacity:.8}
+#otag span{display:block;max-width:190px;padding:6px 14px 7px 22px;background:linear-gradient(#f6eed8,#eadcb8);color:#2a1a10;font:700 20px/1.1 Caveat,"Comic Sans MS",cursive;clip-path:polygon(12px 0,100% 0,100% 100%,12px 100%,0 50%);filter:drop-shadow(0 4px 6px rgba(0,0,0,.5));position:relative;transform:rotate(-3deg)}
+#otag span::before{content:"";position:absolute;left:11px;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:#1d1230}
+#otag.gone{opacity:0;transition:opacity .3s}
+@keyframes tagIn{from{opacity:0;transform:translateY(-14px) rotate(8deg)}}
+@keyframes swing{50%{transform:rotate(-2deg)}}
+@media (max-width:640px){#otag{left:4%;bottom:4px}#otag span{font-size:16px}}
+
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0 6px;max-width:640px}
+.facts>div{padding:8px 10px;border-radius:10px;background:rgba(36,22,58,.6);border:1px solid #3a2656}
+.facts .w2{grid-column:span 2}
+.facts span{display:block;font:10px Silkscreen,monospace;color:#b6a6c9}
+.facts b{font-size:14px}
+.trivia{margin:8px 0 0;padding-left:18px;font-size:14px;opacity:.85;max-width:620px}
+.strip{scrollbar-width:thin;scrollbar-color:#4a3368 transparent}
+.strip::-webkit-scrollbar{height:6px}.strip::-webkit-scrollbar-thumb{background:#4a3368;border-radius:3px}.strip::-webkit-scrollbar-track{background:transparent}
+@media (max-width:640px){.facts{grid-template-columns:1fr 1fr}}
+
+.real{max-width:640px}
+.real .rl{font:11px Silkscreen,monospace;color:var(--org);margin-bottom:6px}
+.real .rf{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:#b6a6c9;margin-bottom:8px}
+.real .rf b{color:#f1ecf7;font-weight:700}
+.real p{margin:0;font-size:15px;opacity:.88}
+.real .mu{opacity:.7}
+
+.osays{display:flex;align-items:center;gap:10px;margin-top:10px}
+.olab2{font:11px Silkscreen,monospace;color:#b6a6c9}
+.otg{display:inline-flex;align-items:center;transform-origin:0 50%;animation:swing 5s ease-in-out infinite}
+.otg i{display:block;width:22px;height:12px;margin-right:-4px;border:2px solid #d8c8a8;border-right:0;border-radius:10px 0 0 10px;opacity:.8}
+.otg span{display:block;padding:4px 14px 5px 22px;background:linear-gradient(#f6eed8,#eadcb8);color:#2a1a10;font:700 19px/1.1 Caveat,"Comic Sans MS",cursive;clip-path:polygon(12px 0,100% 0,100% 100%,12px 100%,0 50%);filter:drop-shadow(0 3px 4px rgba(0,0,0,.45));position:relative;transform:rotate(-2deg)}
+.otg span::before{content:"";position:absolute;left:11px;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:#1d1230}
+
+.hero2.ban{background:radial-gradient(circle at 16% 50%,color-mix(in srgb,var(--bc) 70%,transparent),transparent 42%),linear-gradient(100deg,color-mix(in srgb,var(--bc) 55%,#120a1d) 0%,color-mix(in srgb,var(--bc) 22%,#120a1d) 45%,#160d22 100%)!important;border:1px solid color-mix(in srgb,var(--bc) 45%,#3a2656)!important;min-height:330px}
+.hero2.ban::after{content:"";position:absolute;inset:0;background-image:var(--motif);background-size:64px 64px;pointer-events:none;-webkit-mask-image:linear-gradient(90deg,#000 0%,#000 40%,transparent 85%);mask-image:linear-gradient(90deg,#000 0%,#000 40%,transparent 85%)}
+.hero2.ban>*{position:relative;z-index:1}
+.hero2.ban .wm{position:absolute;right:-10px;bottom:-26px;z-index:0;font:400 150px/1 Silkscreen,monospace;color:#fff;opacity:.045;white-space:nowrap;pointer-events:none}
+.hero2.ban .big img{filter:drop-shadow(0 18px 18px rgba(0,0,0,.5)) drop-shadow(0 0 40px color-mix(in srgb,var(--bc) 60%,transparent))}
+.hero2.ban .bsub{font-weight:700;opacity:.85}
+.hero2.ban p{max-width:640px;font-size:16px;line-height:1.55}
+.hero2.ban .rf{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:#cdbfe0;margin-top:10px}
+.hero2.ban .rf b{color:#fff}
+.hero2.ban .mleft{font-size:12px;opacity:.65;margin-top:6px}
+@media (max-width:640px){.hero2.ban{min-height:0}.hero2.ban .wm{font-size:70px;bottom:-10px}.hero2.ban .rf{grid-column:1/-1}.hero2>div.btxt p{display:block!important;grid-column:auto}}
+
+.lvl{display:none}
+.back{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 14px 0 10px;border:3px solid #07030c;border-radius:10px;background:var(--gold);color:#1b0f00;font:15px Silkscreen,monospace;box-shadow:3px 3px 0 #07030c;transition:transform .15s,box-shadow .15s}
+.back:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #07030c}
+.back:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #07030c}
+.back b{font:800 20px Nunito;line-height:1}
+@media (max-width:640px){
+ body{font-size:15px}
+ .switch{display:none}
+ .top{padding:10px 14px;gap:10px}
+ .brand{font-size:0;gap:0}.brand img{width:34px;height:34px}
+ .stat div{white-space:nowrap}
+ .crumbs{display:none}
+ .hero3>.backlink{position:static;margin:6px 0 0}
+ .stat{gap:10px}.stat b{font-size:15px}.stat span{font-size:9px}
+ main{padding:4px 12px 60px}
+ .bar{flex-wrap:wrap;gap:10px}
+ body .bar h1{font-size:24px!important;width:100%}
+ .chips{overflow-x:auto;width:100%;padding:2px 4px 8px 2px;scrollbar-width:none}
+ .chip{flex:none}
+ .search{width:100%;font-size:16px}
+ .tierhead h2{font-size:16px!important}
+ .tB .tier{padding:14px 10px 0;border-radius:14px}
+ .tD .card .nm{font-size:8px;padding:3px 2px}
+ body .grid{--cw:74px;--gap:22px 8px!important;transform:none!important;background:none!important;padding-bottom:22px!important;grid-template-columns:repeat(4,minmax(0,1fr))}
+ .card .rk{font-size:9px}
+ .card .fd{display:none}
+ .tC .card .in{border-width:2px;box-shadow:3px 3px 0 #07030c}
+ body .card .nm{font-size:8px;padding:3px 2px}
+ .card.locked .q{font-size:30px}.card.locked .lk{display:none}
+ .lvl{display:block;position:absolute;left:4px;right:4px;bottom:-17px;height:13px;border:2px solid #07030c;border-radius:4px;background:#33224a;overflow:hidden}
+ .lvl i{position:absolute;left:0;top:0;bottom:0;background:#3ccf91}
+ .lvl span{position:relative;display:block;text-align:center;font:8px/9px Silkscreen,monospace;color:#fff;text-shadow:1px 1px 0 #07030c}
+ body .card.open:hover{transform:none!important}
+ body .card.open:active{transform:scale(.94)}
+ .grid:has(.card.open:hover) .card:not(:hover){filter:none}
+ body .vcard{aspect-ratio:1/1.2}
+ body .grid.vg{--gap:10px!important;grid-template-columns:repeat(3,minmax(0,1fr))}
+ body .vcard .nm{font-size:9px}
+ .hero2{grid-template-columns:110px 1fr;gap:14px;padding:14px;margin-top:8px}
+ .hero2 .big{width:110px;height:110px}
+ body .hero2 h1{font-size:24px!important}
+ .hero2 p{font-size:13px;grid-column:1/-1;margin:0}
+ .hero2>div:nth-child(2) p{display:none}
+ .hero2 .meter{grid-column:1/-1;min-width:0;text-align:left;display:flex;align-items:center;gap:10px}
+ .meter b{font-size:24px}.meter .track{flex:1;margin:0}
+ .sortrow{font-size:13px;margin:14px 0 10px}
+ .hero3{display:block;min-height:0}
+ .stage{height:330px}
+ .model{width:260px;height:260px;margin-bottom:40px}
+ .stage .floor{width:320px;bottom:30px;height:80px}.stage .ring{width:280px;bottom:40px;height:60px}
+ .arrow{width:42px;height:42px;font-size:20px}
+ body .info h1{font-size:30px!important}
+ .info .sub{font-size:16px}
+ .rankbox{gap:14px;margin:14px 0;justify-content:space-between}.rankbox .r b{font-size:24px}.rankbox .r b span{font-size:14px!important}.rankbox .r span{font-size:9px;letter-spacing:.04em}
+ .abil{grid-template-columns:1fr 1fr;gap:10px}
+ .lore{font-size:14px}
+ .btns{flex-wrap:wrap}.btn{flex:1 1 auto;padding:12px 14px}
+ .strip .s{width:54px;height:54px}
+}
+
+/* ---------- 3D model (test: Cubbie) ---------- */
+#m3d{position:absolute;inset:0 0 34px 0;z-index:2;cursor:grab;touch-action:pan-y;display:none}
+#m3d:active{cursor:grabbing}
+.m3i{position:absolute;inset:0}
+.v3 #vers button{padding:8px 12px}
+.stage:not(.has3d) #vers{display:none}
+#m3d canvas{width:100%!important;height:100%!important;display:block;outline:none}
+#m3d .ld{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);font:14px Silkscreen,monospace;opacity:.7}
+.stage.has3d #m3d{display:block}
+.stage.has3d .floatwrap{display:none}
+.stage .arrow{z-index:4}
+.v3{position:absolute;bottom:0;left:50%;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:10px;font-size:13px}
+.v3 .tg{display:flex;background:#0006;border:1px solid #fff3;border-radius:999px;padding:3px}
+.v3 .tg button{font:13px Silkscreen,monospace;color:inherit;background:none;border:0;border-radius:999px;padding:8px 14px;min-height:36px;cursor:pointer}
+.v3 .tg button.on{background:#ff9a2e;color:#1a0f24}
+.v3 .hint{opacity:.65}
+@media(max-width:700px){#m3d{inset:0 0 40px 0}.v3 .hint{display:none}}
+.sbox{position:relative;display:inline-flex;align-items:center}.sbox .search{padding-right:34px}.sx{position:absolute;right:6px;width:24px;height:24px;border:0;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;font:700 16px/1 sans-serif;cursor:pointer;display:grid;place-items:center}.sx:hover{background:rgba(255,255,255,.28)}.sx[hidden]{display:none}
+@media(max-width:700px){.sbox{width:100%}}
+
+/* ---- main page v2: menu + hero banner + just found + tier panels ---- */
+.top .stat,.top .crumbs{display:none}
+.brand{margin-right:0}
+.mnav{display:flex;gap:4px;margin:0 auto}
+.mnav a{padding:8px 14px;border-radius:999px;font-weight:700;opacity:.75;color:inherit;text-decoration:none;transition:opacity .2s,background .2s}
+.mnav a:hover{opacity:1;background:rgba(255,255,255,.06)}.mnav a.on{opacity:1;background:#2a1a3e;color:var(--gold)}
+.mbtn{padding:9px 18px;border-radius:999px;background:var(--gold);color:#1a0f28;font-weight:800;text-decoration:none;transition:transform .2s}
+.mbtn:hover{transform:translateY(-2px)}
+main{max-width:1880px}
+.bar{justify-content:flex-start!important;gap:14px;margin-top:4px}
+.bar h1{display:none!important}
+.mhero{position:relative;display:grid;grid-template-columns:minmax(330px,440px) minmax(0,1fr) minmax(260px,440px);align-items:center;gap:34px;margin:12px 0 14px;padding:28px 44px;border-radius:26px;overflow:hidden;
+ background:radial-gradient(520px 340px at 14% 70%,rgba(138,77,255,.35),transparent 70%),radial-gradient(500px 300px at 85% 30%,rgba(255,210,63,.16),transparent 70%),linear-gradient(120deg,#1b1040,#160b26 60%,#22102a);border:1px solid #3a2656}
+.mhero .pat{position:absolute;inset:0;opacity:.07;background-image:radial-gradient(circle at 10px 10px,#fff 2px,transparent 3px);background-size:26px 26px;pointer-events:none}
+.fan{position:relative;height:280px}
+.fan .fc{position:absolute;bottom:24px;left:50%;width:136px;height:184px;margin-left:-68px;border-radius:14px;border:2px solid var(--c);background:linear-gradient(180deg,var(--cg),#1a0f28 85%),#1a0f28;box-shadow:0 14px 30px rgba(0,0,0,.5);
+ transform-origin:50% 120%;transform:translateX(var(--x)) rotate(var(--r)) translateY(var(--y));display:grid;place-items:center;color:#fff;text-decoration:none;transition:transform .4s cubic-bezier(.22,.8,.3,1)}
+.fan .fc img{width:118px;height:auto;filter:drop-shadow(0 8px 10px rgba(0,0,0,.5))}
+.fan .fc span{position:absolute;bottom:8px;font:10px Silkscreen,monospace;opacity:.9}
+.fan .fc:hover{transform:translateX(var(--x)) rotate(var(--r)) translateY(calc(var(--y) - 18px));z-index:9!important}
+.fan .fc:hover img{animation:hopF .9s ease-in-out infinite alternate}
+@keyframes hopF{from{transform:scale(1.05)}to{transform:scale(1.05) translateY(-6px)}}
+.fan .fc img{transition:transform .3s}
+.mhero h2{font:400 62px/1 Silkscreen,monospace;margin:0;color:var(--gold);text-shadow:4px 4px 0 #07030c}
+.mhero p{font-size:18px;opacity:.85;max-width:520px;margin:14px 0 22px}
+.mhero .cta{display:flex;gap:10px;flex-wrap:wrap}.mhero .cta a{padding:11px 20px;border-radius:12px;font-weight:800;background:#2a1a3e;color:#fff;text-decoration:none}.mhero .cta a:first-child{background:var(--gold);color:#1a0f28}
+.mhero .nums{display:grid;gap:14px;position:relative}
+.mhero .big{background:rgba(10,5,18,.45);border:1px solid #3a2656;border-radius:16px;padding:14px 18px}
+.mhero .big b{font:400 32px Silkscreen,monospace}.mhero .big span{opacity:.7;font-weight:700;margin-left:8px}
+.mhero .tr{height:10px;border-radius:9px;background:#2a1a3e;margin-top:8px;overflow:hidden}.mhero .tr i{display:block;height:100%;background:var(--gold)}
+.tick{display:flex;align-items:center;gap:14px;margin:0 0 16px;padding:10px 16px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid #3a2656;overflow:hidden}
+.tick .tl{font:400 13px Silkscreen,monospace;color:var(--gold);white-space:nowrap;display:flex;align-items:center;gap:8px;flex:none}
+.tick .tl i{width:9px;height:9px;border-radius:50%;background:#3ee07a;box-shadow:0 0 8px #3ee07a;animation:blinkT 1.6s ease-in-out infinite}
+@keyframes blinkT{50%{opacity:.35}}
+.tick .row{flex:1;overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 3%,#000 92%,transparent)}
+.tick .belt{display:flex;gap:10px;width:max-content;animation:beltT 70s linear infinite}
+.tick:hover .belt{animation-play-state:paused}
+@keyframes beltT{to{transform:translateX(-50%)}}
+.tick .it{display:flex;align-items:center;gap:8px;padding:4px 12px 4px 4px;border-radius:12px;background:#24163a;white-space:nowrap;font-size:13px;font-weight:700;border-left:3px solid var(--c);color:#fff;text-decoration:none;transition:background .2s}
+.tick .it:hover{background:#33214f}
+.tick .it img{width:44px;height:44px;border-radius:9px;object-fit:cover}
+.tick .it small{display:block;opacity:.6;font-weight:600}
+.tier{display:grid;grid-template-columns:210px 1fr;gap:22px;padding:22px 26px 22px 0!important;overflow:hidden}
+.tier>.tierhead{flex-direction:column;align-items:flex-start!important;justify-content:center;margin:-22px 0!important;padding:20px 22px;border-right:1px solid rgba(255,255,255,.07);background:linear-gradient(90deg,var(--tcg),transparent);gap:6px!important}
+.tier>.tierhead .line{display:none}.tier>.tierhead h2{font-size:28px!important}
+.tier>.tierhead .gem{width:30px!important;height:30px!important}
+.tier>.tierhead .cnt{font-size:15px!important;opacity:.95!important}
+.tierhead .tb{width:100%;height:8px;border-radius:8px;background:rgba(0,0,0,.35);overflow:hidden;margin-top:4px}.tierhead .tb i{display:block;height:100%;background:var(--tc)}
+.tierhead .odd{font-size:12px;opacity:.65;font-weight:700;line-height:1.45}
+.tierhead .sep{display:none;font-style:normal}
+@media (max-width:1500px){.mhero{gap:24px;padding:26px 30px}.mhero h2{font-size:46px}.fan{transform:scale(.85);transform-origin:50% 80%}.mhero .big b{font-size:24px}}
+@media (max-width:1100px){.mhero{grid-template-columns:330px 1fr}.mhero .nums{grid-column:1/-1;grid-template-columns:1fr 1fr}}
+@media (max-width:640px){
+ .mnav{display:none}.mbtn{margin-left:auto;padding:7px 14px;font-size:14px}
+ .mhero{grid-template-columns:1fr;gap:12px;padding:16px;margin:8px 0 10px;border-radius:18px;text-align:center}
+ .fan{height:150px;transform:scale(.6);transform-origin:50% 100%;margin-top:-40px}
+ .mhero h2{font-size:30px}.mhero p{font-size:14px;margin:8px auto 12px}.mhero .cta{justify-content:center}.mhero .cta a{padding:9px 14px;font-size:14px}
+ .mhero .nums{grid-template-columns:1fr 1fr;gap:8px;text-align:left}.mhero .big{padding:10px 12px}.mhero .big b{font-size:18px;display:block}.mhero .big span{margin:0;font-size:12px}
+ .tick{padding:8px 10px;gap:10px;border-radius:12px}.tick .tl{font-size:0;gap:0}.tick .it{font-size:12px}.tick .it img{width:36px;height:36px}
+ .tier{grid-template-columns:1fr;gap:10px;padding:0 10px 0!important}
+ .tier>.tierhead{flex-direction:row;flex-wrap:wrap;align-items:center!important;margin:0 -10px!important;padding:12px 14px;border-right:0;border-bottom:1px solid rgba(255,255,255,.07);gap:4px 10px!important}
+ .tier>.tierhead h2{font-size:18px!important}.tier>.tierhead .gem{width:18px!important;height:18px!important}
+ .tierhead .tb{order:9}.tierhead .odd{margin-left:auto;font-size:11px}.tierhead .odd br{display:none}.tierhead .sep{display:inline}
+}
+
+/* ---- wallet + owner v2 ---- */
+.wbtn{display:inline-flex;align-items:center;gap:8px;margin-left:auto;margin-right:10px;padding:8px 16px;border-radius:999px;border:1px solid #4a3368;background:#2a1a3e;color:#fff;font:800 15px Nunito,sans-serif;cursor:pointer;transition:border-color .2s}
+.wbtn:hover{border-color:var(--gold)}
+.wbtn.on i{width:8px;height:8px;border-radius:50%;background:#3ee07a;box-shadow:0 0 6px #3ee07a}
+.wbtn small{font-weight:700;opacity:.65;font-size:12px}
+.mnav{margin:0 auto 0 auto}
+.top .mbtn{margin-left:0}
+#wmod{position:fixed;inset:0;z-index:80;display:grid;place-items:center}
+.wbox{width:min(440px,92vw)}
+.wlist{display:grid;gap:8px;margin:6px 0}
+.wlist button{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-radius:12px;border:1px solid #4a3368;background:#24163a;color:#fff;font:800 16px Nunito;cursor:pointer}
+.wlist button:hover{border-color:var(--gold)}.wlist small{font-weight:700;opacity:.55;font-size:12px}
+.wmsg{min-height:18px;font-size:13px;color:#ffb36b;margin:4px 0}
+.wdemo{display:grid;gap:6px;padding-top:12px;border-top:1px dashed #4a3368}.wdemo span{font:10px Silkscreen;opacity:.6}
+.wad{font-size:12px;word-break:break-all;opacity:.7;margin:0 0 10px}
+.wgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 4px}
+.wgrid a{display:grid;gap:4px;padding:6px;border-radius:12px;background:#24163a;border:2px solid var(--c);color:#fff;text-decoration:none;font-size:11px;font-weight:700;text-align:center}
+.wgrid img{width:100%;border-radius:8px}
+.youown{font:10px Silkscreen;color:#3ee07a;margin-left:auto}
+.youown+.obtn{margin-left:8px}
+.olink{margin-left:auto;background:none;border:0;color:#cdb9e6;font:700 12px Nunito;cursor:pointer;text-decoration:underline;opacity:.75}.olink:hover{opacity:1}
+.xchip{padding:4px 12px 4px 4px}.xchip b{font-size:14px}
+.pfp{position:relative;display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;overflow:hidden;background:linear-gradient(135deg,#4a3368,#2a1a3e);flex:none}
+.pfp i{font:800 13px Nunito;font-style:normal;color:#fff}
+.pfp img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.xprev{display:flex;align-items:center;gap:8px;min-height:0;margin:-4px 0 6px}.xprev:empty{display:none}.xprev small{opacity:.55;font-size:11px}
+.note{display:inline-block;max-width:100%;padding:5px 12px;border-radius:8px;font-size:15px;line-height:1.2}
+.n-pixel{font:13px Silkscreen,monospace;color:var(--gold);background:#120a1d;border:2px solid #07030c;box-shadow:3px 3px 0 #07030c;border-radius:4px}
+.n-clean{font:700 15px Nunito;color:#fff;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:999px}
+.n-sticker{font:800 14px Nunito;color:#1a0f28;background:var(--gold);border-radius:6px;transform:rotate(-2deg);box-shadow:0 3px 0 #b8860b}
+.n-neon{font:800 15px Nunito;color:#ff7be5;background:transparent;border:2px solid #ff7be5;border-radius:10px;text-shadow:0 0 8px #ff3fd8;box-shadow:0 0 10px rgba(255,63,216,.45),inset 0 0 8px rgba(255,63,216,.25)}
+.picks{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 10px}
+.picks button{padding:4px 10px;border-radius:999px;border:1px solid #4a3368;background:#24163a;color:#cdb9e6;font:700 12px Nunito;cursor:pointer}.picks button:hover{color:#fff;border-color:var(--gold)}
+.nseg button{padding:6px 8px!important;background:transparent!important}
+.nseg button .note{font-size:11px;padding:3px 8px}
+.nseg button.on{outline:2px solid var(--gold);outline-offset:2px}
+.vcard.mine .in{box-shadow:0 0 0 3px #3ee07a,0 10px 30px rgba(0,0,0,.4)}
+.ymine{position:absolute;left:50%;top:-1px;transform:translateX(-50%);z-index:4;padding:2px 8px;border-radius:0 0 8px 8px;background:#3ee07a;color:#06210f;font:9px Silkscreen}
+@media (max-width:640px){.wbtn{padding:6px 10px;font-size:13px;margin-right:6px}.wbtn small{display:none}.youown{margin-left:0}}
+
+.vsort{display:flex;gap:4px;padding:3px;border-radius:999px;background:#1f1432;border:1px solid #3a2656}
+.vsort button{border:0;background:none;color:#cdb9e6;font:700 13px Nunito;padding:6px 14px;border-radius:999px;cursor:pointer}
+.vsort button.on{background:var(--gold);color:#1a0f28}
+.card.locked .slot{position:absolute;top:8px;left:10px;font:10px Silkscreen,monospace;opacity:.45}
+
+/* ---- leaderboard ---- */
+.lbhead{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;margin:16px 0 14px}
+.lbt{font:400 44px Silkscreen,monospace!important;color:var(--gold);text-shadow:3px 3px 0 #07030c;margin:0}
+.lbs{margin:4px 0 0;opacity:.8}
+.lbc{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.lbj{display:flex;border-radius:10px;overflow:hidden;background:#2a1a3e}
+.lbj input{width:130px;padding:9px 12px;border:0;background:none;color:#fff;font:inherit}
+.lbj button{border:0;background:#3a2656;color:#fff;font:800 13px Nunito;padding:0 14px;cursor:pointer}
+.mineb{background:#1f3a2a!important;color:#3ee07a!important}.mineb.on{background:#3ee07a!important;color:#06210f!important}
+.mosw{position:relative}
+.mos{display:grid;grid-template-columns:repeat(67,1fr);gap:2px;padding:12px;border-radius:18px;background:#0e0818;border:1px solid #2a1d3e}
+.mos i{aspect-ratio:1;border-radius:2px;background:#21172f center/cover;cursor:pointer;transition:transform .15s,opacity .2s,filter .2s}
+.mos i.m{outline:1px solid var(--c);outline-offset:-1px}
+.mos.filt i{opacity:.22;filter:grayscale(1)}.mos.filt i.on{opacity:1;filter:none}
+.mos i.hl{transform:scale(2.4);z-index:3;position:relative;box-shadow:0 6px 18px #000;outline:2px solid #fff;opacity:1!important;filter:none!important}
+.mtip{position:absolute;z-index:6;display:flex;gap:10px;align-items:center;width:290px;padding:10px;border-radius:14px;background:#24163a;border:1px solid #4a3368;box-shadow:0 12px 30px #000b;font-size:13px;pointer-events:none}
+.mtip.stick{pointer-events:auto}
+.mtip img{width:76px;border-radius:9px}
+.mtip b{display:block;font-size:14px}.mtip span{display:block;opacity:.75}
+.mtip .ym{color:#3ee07a;opacity:1;font:10px Silkscreen}
+.mtip a{display:inline-block;margin-top:4px;color:var(--gold);font-weight:800;text-decoration:none}
+.mtip .tq{width:76px;height:76px;border-radius:9px;background:#120a1d;display:grid!important;place-items:center;font:400 30px Silkscreen;opacity:.6;flex:none}
+.leg{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin:10px 2px 0;font-size:13px;font-weight:700;opacity:.85}.leg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.leg .rows{margin-left:auto;opacity:.7}
+a.rlink{color:inherit;text-decoration:none;border-radius:12px;transition:background .2s}a.rlink:hover{background:rgba(255,255,255,.05)}a.rlink:hover span{color:var(--gold)}
+@media (max-width:640px){
+ .lbt{font-size:28px!important}.lbs{font-size:13px}
+ .lbc .chips{width:100%}.lbj input{width:110px}
+ .mos{grid-template-columns:repeat(30,1fr);gap:1px;padding:6px;border-radius:12px}
+ .mos i.hl{transform:scale(3)}
+ .mtip{position:fixed;left:12px!important;right:12px;top:auto!important;bottom:14px;width:auto}
+ .leg{font-size:11px;gap:10px}.leg .rows{width:100%;margin:0}
+}
+
+.mhero .cta a{transition:transform .25s cubic-bezier(.22,.8,.3,1),box-shadow .25s,background .25s,color .25s}
+.mhero .cta a:hover{transform:translateY(-3px);background:#3a2656;box-shadow:0 8px 18px rgba(0,0,0,.45),0 0 0 2px var(--gold) inset}
+.mhero .cta a:first-child:hover{background:#ffe066;box-shadow:0 8px 22px rgba(255,210,63,.45)}
+.mhero .cta a:active{transform:translateY(0) scale(.97);box-shadow:none}
+
+.real .rl{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+a.wiki{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;border:1px dashed rgba(255,210,63,.55);color:var(--gold);font:700 12px Nunito,sans-serif;letter-spacing:0;text-transform:none;text-decoration:none;transition:background .2s,border-color .2s}
+a.wiki:hover{background:rgba(255,210,63,.12);border-style:solid}
+
+.strip .s.lockd{width:auto;min-width:64px;padding:0 7px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;opacity:.75;background:#1a1226;border:1px dashed #4a3a60;line-height:1.05}
+.strip .s.lockd:hover{transform:none}
+.strip .s.lockd b{font:400 18px Silkscreen,monospace;color:#cdb9e6}
+.strip .s.lockd span{font:700 9px Nunito,sans-serif;opacity:.7;white-space:nowrap}
+
+.strip a.s.lockd{color:inherit;text-decoration:none;cursor:pointer}
+.strip a.s.lockd:hover{opacity:1;border-color:var(--gold);transform:translateY(-3px)}
+.lbdes{margin:-2px 0 12px;padding:10px 14px;border-radius:12px;background:#24163a;border:1px solid #4a3368;font-weight:700;font-size:14px}
+.lbdes a{color:var(--gold);margin-left:8px;text-decoration:none}
+</style>
+</head>
+<body class="tB tD">
+<header class="top">
+  <a class="brand" id="home" href="/" style="color:inherit;text-decoration:none"><img src="/heart-logo.png" alt="">bitBeanieBabies</a>
+  <nav class="crumbs" id="crumbs"></nav>
+  <nav class="mnav"><a href="/#lore">The lore</a><a class="on" href="#" data-nav="col">The Beanies</a><a href="/rarity">Rarity</a><a href="/tributes">Tributes</a><a href="/board">Beanie Board</a><a href="/holders">Find My Beanies</a></nav>
+  <button class="wbtn" id="wbtn">Connect wallet</button><a class="mbtn" href="/mint">Mint a Beanie</a>
+  <div class="stat"><div><b id="sF">0</b><span>Beanies found</span></div><div><b id="sM">0</b><span>Minted</span></div></div>
+</header>
+<main id="app"></main>
+<script>
+const TC={Grail:'#e4313b',Rare:'#8a4dff',Uncommon:'#1f9e72',Common:'#8d7aa8'};
+const TIERS=['Grail','Rare','Uncommon','Common'];
+const TP_KEYS=[['tag_gen','Tag generation'],['tag_icon','Tag icon'],['condition','Tag condition'],['background','Background']];
+let D,filt='All',q='';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const hexA=(h,a)=>h+Math.round(a*255).toString(16).padStart(2,'0');
+function tierVars(t){return `--tc:${TC[t]};--tcg:${hexA(TC[t],.45)};--tcl:${hexA(TC[t],.55)};--tc2:${TC[t]}`}
+function qm(d){return (d.n+' '+(d.a||'')).toLowerCase().split(/[^a-z0-9]+/).some(w=>w.startsWith(q))||d.n.toLowerCase().startsWith(q)}
+function full(d){return d.n+(d.v?` (${d.v})`:'')}
+
+/* 3D viewer hidden (Woof 2026-12-20). Turn on with ?3d in the URL or localStorage.bb3d='1' */
+const SHOW3D=false;
+const HAS3D={};
+const API=(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&new URLSearchParams(location.search).get('api'))||'https://bitbeanies-owners.fly.dev';
+const COLL='7HbWh5aLdAv7R6eufCBtCpuyYdqyDAsF219hwjM39g7V',ESCROW='1BWutmTvYPwDtmw9abTkS4Ssr8no61spGAvW1X6NDix';
+// pictures: designs from /col/b, minted Beanies from /n (only minted ones are ever requested)
+const im=k=>k.startsWith('b/')?'/col/b/'+k.slice(2)+'.webp':'/n/'+k.slice(2)+'.webp';
+let PROF={};
+Promise.all([fetch('/col/designs.json').then(r=>r.json()),fetch('/col/minted.json',{cache:'no-cache'}).then(r=>r.ok?r.json():{items:[]}).catch(()=>({items:[]}))]).then(([j,mi])=>{D=j;
+  const by={};D.designs.forEach((d,i)=>{d.rank=i+1;d.minted=[];by[d.id]=d});
+  (mi.items||[]).forEach((x,k)=>{const d=by[x.d];if(!d)return;d.minted.push({file:x.h,asset:x.a,owner:x.o,seq:k,nft_name:x.n,edition:x.e,tag_gen:x.g,tag_icon:x.i,condition:x.c,background:x.b,rarity_rank:x.r})});
+  D.designs.forEach(d=>d.minted.sort((a,b)=>a.rarity_rank-b.rarity_rank));
+  renderWallet();
+  $('#sF').textContent=D.designs.filter(d=>d.minted.length).length+' / 60';
+  $('#sM').textContent=D.designs.reduce((a,d)=>a+d.minted.length,0)+' / 2,010';
+  window.addEventListener('hashchange',route);route();
+  loadProfiles();
+}).catch(e=>{$('#app').innerHTML='<p style="padding:60px 30px;text-align:center">Could not load the Beanies. Please refresh the page.</p>'});
+function loadProfiles(){fetch(API+'/profiles',{cache:'no-store'}).then(r=>r.json()).then(p=>{PROF=p||{};if(/^#b--.+--\d+$/.test(location.hash)){const info=$('#hinfo');heroOf=null;route()}}).catch(()=>{})}
+
+
+function route(){
+  const h=location.hash.slice(1).split('--');
+  
+  setNav('col');
+  if(h[0]==='lb'){h[1]==='d'?viewBoard(0,h[2]):viewBoard(+h[1]||0);return}
+  if(h[0]==='b'&&h[1]){const d=D.designs.find(x=>x.id===h[1]);if(d&&d.minted.length){h[2]?viewHero(d,d.minted.findIndex(m=>+m.edition===+h[2])):viewVariants(d);return}}
+  viewGrid();
+}
+function crumbs(parts){$('#crumbs').innerHTML=parts.map((p,i)=>i<parts.length-1?`<a href="${p[1]}">${esc(p[0])}</a><span>›</span>`:`<span>${esc(p[0])}</span>`).join('')}
+function tilt(root){root.querySelectorAll('.card.open').forEach(c=>{c.addEventListener('mousemove',e=>{const r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;c.style.setProperty('--mx',x*100+'%');c.style.setProperty('--my',y*100+'%');c.style.setProperty('--ry',((x-.5)*18).toFixed(1)+'deg');c.style.setProperty('--rx',((.5-y)*14).toFixed(1)+'deg')});});}
+
+/* ---- level 1 ---- */
+function tierBar(t){const ds=D.designs.filter(d=>d.t===t),m=ds.reduce((a,d)=>a+d.minted.length,0),s=ds.reduce((a,d)=>a+d.supply,0);
+  return `<div class="tb"><i style="width:${Math.max(2,m/s*100)}%"></i></div><span class="odd">${m} of ${s} minted<i class="sep"> · </i><br>${ds[0].supply} copies each</span>`}
+function sectionsHTML(){
+  return TIERS.filter(t=>filt==='All'||filt===t).map(t=>{
+    const ds=D.designs.filter(d=>d.t===t&&(!q||(d.minted.length&&qm(d))));
+    if(!ds.length)return '';
+    const found=D.designs.filter(d=>d.t===t&&d.minted.length).length,tot=D.designs.filter(d=>d.t===t).length;
+    return `<section class="tier" style="${tierVars(t)}"><div class="tierhead"><span class="gem" style="background:${TC[t]}"></span><h2>${t}</h2><span class="cnt">${found} of ${tot} found</span><span class="line"></span>${tierBar(t)}</div>
+    <div class="grid">${ds.map(card).join('')}</div></section>`}).join('')||'<p style="opacity:.7;padding:30px 0">No Beanie with that name.</p>';
+}
+function bindCards(root){root.querySelectorAll('.card.open').forEach(c=>c.onclick=()=>location.hash='b--'+c.dataset.id);tilt(root)}
+function renderSections(anim){
+  const box=$('#secs');if(!box)return;
+  const put=()=>{box.innerHTML=sectionsHTML();bindCards(box);if(anim){box.classList.remove('sin');void box.offsetWidth;box.classList.add('sin')}};
+  if(!anim)return put();
+  clearTimeout(renderSections.t);box.classList.add('sout');
+  renderSections.t=setTimeout(()=>{box.classList.remove('sout');put()},160);
+}
+function stats(){const all=D.designs;return {found:all.filter(d=>d.minted.length).length,minted:all.reduce((a,d)=>a+d.minted.length,0),total:all.reduce((a,d)=>a+d.supply,0)}}
+function heroBanner(){const S=stats();
+  const fan=[];TIERS.forEach(t=>{const x=D.designs.filter(d=>d.t===t&&d.minted.length);if(x[0])fan.push(x[0])});
+  const extra=D.designs.filter(d=>d.minted.length&&!fan.includes(d));while(fan.length<5&&extra.length)fan.splice(fan.length>2?2:fan.length,0,extra.shift());
+  const n=fan.length,ang=[-16,-8,0,8,16],dx=[-112,-56,0,56,112];
+  const order=[fan[1],fan[3],fan[0],fan[2],fan[4]].filter(Boolean);
+  return `<section class="mhero"><div class="pat"></div>
+  <div class="fan">${order.map((d,i)=>`<a class="fc" href="#b--${d.id}" style="--c:${TC[d.t]};--cg:${hexA(TC[d.t],.5)};--r:${ang[i]}deg;--x:${dx[i]}px;--y:${Math.abs(ang[i])*1.1}px;z-index:${5-Math.abs(i-2)}"><img src="${im('b/'+d.id)}" alt=""><span>${esc(d.n)}</span></a>`).join('')}</div>
+  <div class="mtxt"><h2>The Collection</h2><p>${S.total.toLocaleString('en-US')} Beanies in 60 designs. Every card you see was minted by someone. The grey ones are still out there, waiting to be found.</p>
+  <div class="cta"><a href="/mint">Mint a Beanie</a><a href="/holders">Find My Beanies</a><a href="#lb">Leaderboard</a></div></div>
+  <div class="nums"><div class="big"><b>${S.found}/60</b><span>designs found</span><div class="tr"><i style="width:${S.found/60*100}%"></i></div></div>
+  <div class="big"><b>${S.minted.toLocaleString('en-US')}/${S.total.toLocaleString('en-US')}</b><span>minted</span><div class="tr"><i style="width:${S.minted/S.total*100}%"></i></div></div></div></section>`}
+function recentMints(){return D.designs.flatMap(d=>d.minted.map((m,i)=>({d,m,i}))).sort((a,b)=>b.m.seq-a.m.seq).slice(0,16)}
+function tickHTML(){const it=recentMints().map(({d,m,i})=>`<a class="it" href="#b--${d.id}--${m.edition}" style="--c:${TC[d.t]}"><img src="${im('v/'+m.file)}" alt=""><span>${esc(m.nft_name.replace(/ G\d$/,''))}<small>${d.t} · rank ${m.rarity_rank}</small></span></a>`).join('');
+  return `<div class="tick"><span class="tl"><i></i>Just found</span><div class="row"><div class="belt">${it}${it}</div></div></div>`}
+function bindTick(){}
+
+/* ---- leaderboard mosaic ---- */
+function setNav(k){document.querySelectorAll('.mnav [data-nav]').forEach(a=>a.classList.toggle('on',a.dataset.nav===k))}
+let LBT='All',LBMINE=false;
+function rankMap(){const R=new Array(2011).fill(null);D.designs.forEach(d=>d.minted.forEach((m,i)=>{const r=+m.rarity_rank;if(r>=1&&r<=2010)R[r]={d,m,i}}));return R}
+function viewBoard(hl,did){heroOf=null;if(hl||did){LBT="All";LBMINE=false}const DD=did&&D.designs.find(x=>x.id===did);crumbs([['Leaderboard','#lb']]);if(!hl)scrollTo(0,0);
+  const R=rankMap(),n=R.filter(Boolean).length;
+  let t='';for(let r=1;r<=2010;r++){const x=R[r];t+=x?`<i class="m" data-r="${r}" data-t="${x.d.t}" style="--c:${TC[x.d.t]};background-image:url(${im('v/'+x.m.file)})"></i>`:`<i data-r="${r}"></i>`}
+  $('#app').innerHTML=`<div class="view lbv"><div class="lbhead"><div><h1 class="lbt">Leaderboard</h1><p class="lbs">Every bitBeanie on one board, rank #1 top left to #2,010 bottom right. <b>${n}</b> revealed, <b>${2010-n}</b> still in the box.</p></div>
+    <div class="lbc"><div class="chips">${['All',...TIERS].map(x=>`<button class="chip ${x===LBT?'on':''}" data-lt="${x}">${x}</button>`).join('')}</div>
+    <form id="lbj" class="lbj"><input id="lbr" inputmode="numeric" placeholder="Jump to rank #"><button>Go</button></form>
+    <button class="chip mineb ${LBMINE?'on':''}" id="lbm">Show my Beanies</button></div></div>${DD?`<div class="lbdes">Showing where the ${DD.minted.length} minted ${esc(DD.n)} copies sit. The other ${DD.supply-DD.minted.length} are still in the box, so their ranks stay hidden. <a href="#lb">Show all ×</a></div>`:''}
+    <div class="mosw"><div class="mos" id="mos">${t}</div><div class="mtip" id="mtip" hidden></div></div>
+    <div class="leg"><span><i style="background:${TC.Grail}"></i>Grail</span><span><i style="background:${TC.Rare}"></i>Rare</span><span><i style="background:${TC.Uncommon}"></i>Uncommon</span><span><i style="background:${TC.Common}"></i>Common</span><span><i style="background:#21172f"></i>In the box</span><span class="rows" id="lbrows"></span></div></div>`;
+  const mos=$('#mos'),tip=$('#mtip');
+  const cols=()=>innerWidth<=640?30:67;$('#lbrows').textContent=`Row 1 = ranks 1-${cols()} · each row is ${cols()} ranks`;
+  const apply=()=>{mos.classList.toggle('filt',LBT!=='All'||LBMINE||!!DD);mos.querySelectorAll('i').forEach(e=>{const r=+e.dataset.r,x=R[r];e.classList.toggle('on',!!x&&(LBT==='All'||x.d.t===LBT)&&(!LBMINE||isMine(x.m))&&(!DD||x.d===DD))})};
+  const show=(e,stick)=>{const r=+e.dataset.r,x=R[r];mos.querySelectorAll('i.hl').forEach(z=>z.classList.remove('hl'));e.classList.add('hl');
+    tip.innerHTML=x?`<img src="${im('v/'+x.m.file)}" alt=""><div><b>#${r} · ${esc(x.m.nft_name.replace(/ G\d$/,''))}</b><span>${x.d.t} · ${esc(x.m.tag_gen)} · ${esc(x.m.background)}</span>${isMine(x.m)?'<span class="ym">Yours</span>':''}<a href="#b--${x.d.id}--${x.m.edition}">Click to open ›</a></div>`
+      :`<span class="tq">?</span><div><b>#${r}</b><span>Still in the box. Not minted yet.</span><a href="/mint">Click to mint one ›</a></div>`;
+    tip.hidden=false;const w=mos.parentNode.getBoundingClientRect(),b=e.getBoundingClientRect();
+    let L=b.left-w.left+b.width+10,T=b.top-w.top-10;if(L+300>w.width)L=b.left-w.left-310;if(T+110>w.height)T=w.height-120;tip.style.left=Math.max(0,L)+'px';tip.style.top=Math.max(0,T)+'px';tip.classList.toggle('stick',!!stick)};
+  mos.onmouseover=e=>{const i=e.target.closest('i');if(i&&!tip.classList.contains('stick'))show(i)};
+  mos.onmouseleave=()=>{if(!tip.classList.contains('stick')){tip.hidden=true;mos.querySelectorAll('i.hl').forEach(z=>z.classList.remove('hl'))}};
+  mos.onclick=e=>{const i=e.target.closest('i');if(!i)return;const x=R[+i.dataset.r];
+    if(matchMedia('(hover:none)').matches){show(i,true);return}
+    if(x)location.hash=`b--${x.d.id}--${x.m.edition}`;else location.href='/mint'};
+  document.querySelectorAll('[data-lt]').forEach(b=>b.onclick=()=>{LBT=b.dataset.lt;document.querySelectorAll('[data-lt]').forEach(y=>y.classList.toggle('on',y===b));apply()});
+  $('#lbm').onclick=()=>{if(!WAL)return walletModal();LBMINE=!LBMINE;$('#lbm').classList.toggle('on',LBMINE);apply()};
+  $('#lbj').onsubmit=ev=>{ev.preventDefault();const r=Math.round(+$('#lbr').value);if(r>=1&&r<=2010)jump(r)};
+  const jump=r=>{const e=mos.querySelector(`i[data-r="${r}"]`);if(!e)return;e.scrollIntoView({block:'center',behavior:'smooth'});setTimeout(()=>show(e,true),350)};
+  apply();if(hl)setTimeout(()=>jump(hl),300);
+}
+document.addEventListener('click',e=>{const t=$('#mtip');if(t&&t.classList.contains('stick')&&!e.target.closest('#mtip,#mos i,#lbj'))t.classList.remove('stick'),t.hidden=true});
+function viewGrid(){heroOf=null;
+  crumbs([['The Collection','#']]);scrollTo(0,0);
+  const app=$('#app');
+  app.innerHTML=`<div class="view">${heroBanner()}${tickHTML()}<div class="bar"><h1>The Collection</h1>
+    <div class="chips">${['All',...TIERS].map(t=>`<button class="chip ${t===filt?'on':''}" data-f="${t}">${t}</button>`).join('')}</div>
+    <span class="sbox"><input class="search" id="q" placeholder="Search a Beanie" value="${esc(q)}"><button class="sx" id="qx" title="Clear" aria-label="Clear search"${q?'':' hidden'}>×</button></span></div><div id="secs"></div></div>`;
+  renderSections(false);bindTick();
+  app.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{if(filt===b.dataset.f)return;filt=b.dataset.f;app.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x===b));renderSections(true)});
+  const qi=$('#q'),qx=$('#qx');let qt;qi.oninput=()=>{qx.hidden=!qi.value;clearTimeout(qt);qt=setTimeout(()=>{q=qi.value.trim().toLowerCase();renderSections(true)},120)};qx.onclick=()=>{qi.value='';qx.hidden=true;q='';renderSections(true);qi.focus()};
+}
+function card(d){
+  if(!d.minted.length)return `<div class="card locked" style="${tierVars(d.t)}"><div class="in"><span class="q">?</span><span class="lk">Not found yet</span></div></div>`;
+  return `<div class="card open" data-id="${d.id}" style="${tierVars(d.t)}"><div class="in">
+    <img class="art" src="${im('b/'+d.id)}" alt="" loading="lazy"><span class="rk">#${d.rank}</span><span class="fd">${d.minted.length}/${d.supply}</span>
+    <span class="nm">${esc(d.n)}${d.v?' · '+esc(d.v):''}</span></div><span class="shine"></span><div class="lvl"><i style="width:${100*d.minted.length/d.supply}%"></i><span>${d.minted.length}/${d.supply}</span></div></div>`;
+}
+
+/* ---- level 2 ---- */
+let VSORT='num';
+function drawVariants(d){
+  const card=(m,i)=>`<div class="card open vcard${isMine(m)?' mine':''}" data-i="${i}" style="${tierVars(d.t)}"><div class="in">${isMine(m)?'<span class="ymine">Yours</span>':''}<div class="vimg"><img class="pix" src="${im('v/'+m.file)}" alt="" loading="lazy"></div><span class="rk" style="z-index:2;background:#000a;padding:0 4px;border-radius:3px">#${m.rarity_rank}</span><span class="nm"><span>#${m.edition}/${d.supply}</span><i>${esc(m.tag_gen)}</i></span></div><span class="shine"></span></div>`;
+  const box=k=>`<div class="card locked vcard" style="${tierVars(d.t)}"><div class="in">${k?`<span class="slot">#${k}/${d.supply}</span>`:''}<span class="q">?</span><span class="lk">In the box</span></div></div>`;
+  let h;
+  if(VSORT==='num'){const by={};d.minted.forEach((m,i)=>by[+m.edition]=[m,i]);h=Array.from({length:d.supply},(_,k)=>by[k+1]?card(...by[k+1]):box(k+1)).join('')}
+  else h=d.minted.map(card).join('')+Array.from({length:d.supply-d.minted.length},()=>box(0)).join('');
+  $('#vgrid').innerHTML=h;$('#vsl').textContent=VSORT==='num'?'In edition order, #1 to #'+d.supply:'Ranked by rarity, rarest first';
+  document.querySelectorAll('.vsort button').forEach(b=>{b.classList.toggle('on',b.dataset.vs===VSORT);b.onclick=()=>{if(VSORT===b.dataset.vs)return;VSORT=b.dataset.vs;drawVariants(d)}});
+  $('#vgrid').querySelectorAll('.vcard.open').forEach(c=>c.onclick=()=>location.hash=`b--${d.id}--${d.minted[c.dataset.i].edition}`);tilt($('#vgrid'));
+}
+function viewVariants(d){heroOf=null;
+  crumbs([['The Collection','#'],[full(d),'#b--'+d.id]]);scrollTo(0,0);
+  const pct=100*d.minted.length/d.supply;
+  const locked=d.supply-d.minted.length;
+  $('#app').innerHTML=`<div class="view"><button class="backlink" id="back" onclick="location.hash=''"><b>‹</b>All Beanies</button>
+   <section class="hero2 ban" style="${tierVars(d.t)};${banStyle(d)}"><span class="wm" style="font-size:${Math.min(150,Math.round(1250/d.n.length))}px">${esc(d.n)}</span><div class="big"><img src="${im('b/'+d.id)}" alt=""></div>
+     <div class="btxt"><span class="pill" style="background:${TC[d.t]}">${d.t}</span> <span class="pill" style="background:#0006">Design #${d.rank} of 60</span>
+     <h1>${esc(d.n)}</h1><div class="bsub">${esc(d.a)}${d.v?' · '+esc(d.v):''} · ${esc(d.y)}</div>
+     <p>${esc((FACTS[d.id]&&FACTS[d.id].text)||d.w)}</p>
+     ${FACTS[d.id]?(f=>`<div class="rf">${f.bd?`<span>Born <b>${f.bd}</b></span>`:''}<span>Style <b>${f.style}</b></span><span>Tags <b>${f.tags}</b></span><span>Sold for <b>${esc(d.d)}</b></span></div>`)(FACTS[d.id]):`<div class="rf"><span>Sold for <b>${esc(d.d)}</b></span></div>`}</div>
+     <div class="meter"><b>${d.minted.length}<span style="font-size:22px;opacity:.6"> / ${d.supply}</span></b><div style="opacity:.8;font-weight:700">minted</div><div class="track"><i style="width:${pct}%;background:${TC[d.t]}"></i></div></div></section>
+   <div class="sortrow"><span id="vsl"></span><div class="vsort"><button data-vs="num">Edition #</button><button data-vs="rank">Rarest first</button></div></div>
+   <div class="grid vg" id="vgrid" style="--cw:168px"></div></div>`;
+  drawVariants(d);
+  $('#app').querySelectorAll('.vcard.open').forEach(c=>c.onclick=()=>location.hash=`b--${d.id}--${d.minted[c.dataset.i].edition}`);
+  tilt($('#app'));
+}
+
+const WIKI={"peanut-royal-blue":"https://beaniepedia.com/beanies/beanie-babies/peanut-the-elephant-royal-blue-beanie-baby/","brownie-1st-gen-tag":"https://beaniepedia.com/beanies/beanie-babies/brownie-the-bear-beanie-baby/","nana":"https://beaniepedia.com/beanies/beanie-babies/nana-the-monkey-beanie-baby/","quackers-wingless":"https://beaniepedia.com/beanies/beanie-babies/quackers-the-duck-without-wings/","pinchers-punchers-tag":"https://beaniepedia.com/beanies/beanie-babies/pinchers-the-lobster/","humphrey":"https://beaniepedia.com/beanies/beanie-babies/humphrey-the-camel-beanie-baby/","peking":"https://beaniepedia.com/beanies/beanie-babies/peking-the-panda/","spot-without-a-spot":"https://beaniepedia.com/beanies/beanie-babies/spot-the-dog-without-spot-beanie-baby/","teddy-old-face-violet":"https://beaniepedia.com/beanies/beanie-babies/teddy-the-bear-violet-old-face/","blackie-1st-gen-tag":"https://beaniepedia.com/beanies/beanie-babies/blackie-the-bear/","mystic-fine-mane-tan-horn":"https://beaniepedia.com/beanies/beanie-babies/mystic-the-unicorn-tan-horn-fine-mane/","flash-1st-gen-tags":"https://beaniepedia.com/beanies/beanie-babies/flash-the-dolphin/","inky-tan-no-mouth":"https://beaniepedia.com/beanies/beanie-babies/inky-the-octopus-grey-no-mouth/","chilly":"https://beaniepedia.com/beanies/beanie-babies/chilly-the-polar-bear/","trap":"https://beaniepedia.com/beanies/beanie-babies/trap-the-mouse/","legs-1st-gen-tags":"https://beaniepedia.com/beanies/beanie-babies/legs-the-frog/","digger-orange":"https://beaniepedia.com/beanies/beanie-babies/digger-the-crab-orange/","happy-grey":"https://beaniepedia.com/beanies/beanie-babies/happy-the-hippopotamus-grey/","web":"https://beaniepedia.com/beanies/beanie-babies/web-the-spider/","slither":"https://beaniepedia.com/beanies/beanie-babies/slither-the-snake-2-beanie-babies/","patti-magenta":"https://beaniepedia.com/beanies/beanie-babies/patti-the-platypus-magenta/","squealer":"https://beaniepedia.com/beanies/beanie-babies/squealer-the-pig-beanie-babies/","splash":"https://beaniepedia.com/beanies/beanie-babies/splash-the-whale/","chocolate":"https://beaniepedia.com/beanies/beanie-babies/chocolate-the-moose-2/","bones":"https://beaniepedia.com/beanies/beanie-babies/bones-the-dog/","derby-fine-mane":"https://beaniepedia.com/beanies/beanie-babies/derby-the-horse-fine-mane/","lucky-7-felt-spots":"https://beaniepedia.com/beanies/beanie-babies/lucky-the-ladybug-7-spot-beanie-babies/","zip-all-black":"https://beaniepedia.com/beanies/beanie-babies/zip-the-cat-all-black/","garcia":"https://beaniepedia.com/beanies/beanie-babies/garcia-the-bear/","tabasco":"https://beaniepedia.com/beanies/beanie-babies/tabasco-the-bull/","valentino":"https://beaniepedia.com/beanies/beanie-babies/valentino-the-bear-beanie-babies/","maple-pride-tush-tag":"https://beaniepedia.com/beanies/beanie-babies/maple-the-bear/","britannia":"https://beaniepedia.com/beanies/beanie-babies/britannia-the-bear/","princess-pvc-indonesia":"https://beaniepedia.com/beanies/beanie-babies/princess-the-bear-pvc-pellets-indonesia-no-space/","peace":"https://beaniepedia.com/beanies/beanie-babies/peace-the-bear/","cubbie":"https://beaniepedia.com/beanies/beanie-babies/cubbie-the-bear/","peanut-light-blue":"https://beaniepedia.com/beanies/beanie-babies/peanut-the-elephant-light-blue/","bongo":"https://beaniepedia.com/beanies/beanie-babies/bongo-the-monkey-tan-tail-beanie-baby/","quackers-with-wings":"https://beaniepedia.com/beanies/beanie-babies/quackers-the-duck-with-wings/","snort":"https://beaniepedia.com/beanies/beanie-babies/snort-the-bull-beanie-babies/","erin":"https://beaniepedia.com/beanies/beanie-babies/erin-the-bear/","glory":"https://beaniepedia.com/beanies/beanie-babies/glory-the-bear/","ally":"https://beaniepedia.com/beanies/beanie-babies/ally-the-alligator/","inch":"https://beaniepedia.com/beanies/beanie-babies/inch-the-inchworm-yarn-antennae/","claude":"https://beaniepedia.com/beanies/beanie-babies/claude-the-crab/","goldie":"https://beaniepedia.com/beanies/beanie-babies/goldie-the-goldfish/","speedy":"https://beaniepedia.com/beanies/beanie-babies/speedy-the-turtle-beanie-babies/","hoot":"https://beaniepedia.com/beanies/beanie-babies/hoot-the-owl/","ziggy":"https://beaniepedia.com/beanies/beanie-babies/ziggy-the-zebra-thin-stripes/","pouch":"https://beaniepedia.com/beanies/beanie-babies/pouch-the-kangaroo/","waddle":"https://beaniepedia.com/beanies/beanie-babies/waddle-the-penguin-beanie-babies/","gobbles":"https://beaniepedia.com/beanies/beanie-babies/gobbles-the-turkey-beanie-baby/","halo":"https://beaniepedia.com/beanies/beanie-babies/halo-the-bear-2/","curly":"https://beaniepedia.com/beanies/beanie-babies/curly-the-bear/","hope":"https://beaniepedia.com/beanies/beanie-babies/hope-the-bear/","millennium-millenium-tag":"https://beaniepedia.com/beanies/beanie-babies/millennium-the-bear/","the-end":"https://beaniepedia.com/beanies/beanie-babies/the-end-the-bear-beanie-baby/","fortune":"https://beaniepedia.com/beanies/beanie-babies/fortune-the-panda/","daisy":"https://beaniepedia.com/beanies/beanie-babies/daisy-the-cow-2/","spot-with-spot":"https://beaniepedia.com/beanies/beanie-babies/spot-the-dog-with-spot/"};
+const FACTS={"cubbie":{"bd":"14 Nov 1993","style":"4010","rel":"8 Jan 1994","ret":"31 Dec 1997","tags":"Swing 1–5 · Tush 1–6","text":"One of the Original Nine Beanie Babies. He was first sold as Brownie in June 1993 and renamed Cubbie in January 1994, with nothing changed but the name. He stayed in shops for four years, so he is easy to find today."},"peanut-royal-blue":{"bd":"","style":"4062","rel":"3 Jun 1995","ret":"2 Oct 1995","tags":"Swing 3 · Tush 1","text":"Made in royal blue for only four months of 1995. Ty Warner felt a lighter blue would appeal more to children, so the colour was switched and the royal blue run ended. It became the most famous colour error in Beanie history, and fakes are common, so real ones are checked by their tags."},"brownie-1st-gen-tag":{"bd":"","style":"4010","rel":"16 Jun 1993","ret":"","tags":"Swing 1 · Tush 1","text":"The very first version of the bear that became Cubbie. It was pulled soon after release because of its name and reissued as Cubbie in 1994. Only 1st-gen swing tags say Brownie, with no birthday or poem, which is why the name alone makes it a grail."},"nana":{"bd":"","style":"4067","rel":"17 Aug 1995","ret":"","tags":"Swing 3 · Tush 1","text":"A brown monkey with a lighter face, hands and feet, and a tan tail. She was renamed Bongo shortly after release, so monkeys whose tags still read Nana, without a Bongo sticker, are very rare and sell for high prices."},"quackers-wingless":{"bd":"","style":"4024","rel":"25 Jun 1994","ret":"7 Jan 1995","tags":"Swing 1–2 · Tush 1","text":"The first Quackers was sewn without wings. Ty added wings within months, so this bright yellow duck with an orange beak only exists with 1st and 2nd gen swing tags and a black-and-white 1st gen tush tag."},"pinchers-punchers-tag":{"bd":"19 Jun 1993","style":"4026","rel":"8 Jan 1994","ret":"1 May 1998","tags":"Swing 1–5 · Tush 1–6","text":"One of the Original Nine Beanie Babies. Some of the earliest swing tags misspelled his name as Punchers. Those tags were pulled quickly, which turned a simple typo into one of the most valuable tag errors."},"peking":{"bd":"","style":"4013","rel":"25 Jun 1994","ret":"7 Jan 1996","tags":"Swing 1–3 · Tush 1","text":"A panda with black cloth patches around his eyes. He only shipped with 1st to 3rd gen swing tags, so he never got a birthday or poem, and he retired after about a year and a half."},"blackie-1st-gen-tag":{"bd":"15 Jul 1994","style":"4011","rel":"25 Jun 1994","ret":"15 Sep 1998","tags":"Swing 1–5 · Tush 1–6","text":"A black bear with a brown muzzle whose design grew out of Cubbie. Early copies with 1st gen swing tags are the ones collectors chase."},"flash-1st-gen-tags":{"bd":"13 May 1993","style":"4021","rel":"8 Jan 1994","ret":"11 May 1997","tags":"Swing 1–4 · Tush 1–3","text":"One of the Original Nine Beanie Babies. A grey dolphin with a white belly. Her first tags had no poem; she only got one with the 4th generation, which pairs her with Splash the whale."},"chilly":{"bd":"22 Feb 1994","style":"4012","rel":"25 Jun 1994","ret":"7 Jan 1996","tags":"Swing 1–3 · Tush 1","text":"An understuffed polar bear made in the classic lying-down pose. He only came with 1st to 3rd gen swing tags. Because he is rare, fakes exist, often with off-white fabric and orange instead of red tags."},"trap":{"bd":"","style":"4042","rel":"25 Jun 1994","ret":"15 Jun 1995","tags":"Swing 1–3 · Tush 1","text":"A small blue-grey mouse that retired after just one year. Real Traps have a peach-pink nose and a knot at the very end of the tail; fakes are paler and more yellow-grey."},"legs-1st-gen-tags":{"bd":"25 Apr 1993","style":"4020","rel":"8 Jan 1994","ret":"1 Oct 1997","tags":"Swing 1–4 · Tush 1–5","text":"One of the Original Nine Beanie Babies, a bright green frog. He was one of the easier Original Nine to find, but copies with 1st gen tags are the rare ones."},"digger-orange":{"bd":"","style":"4027","rel":"25 Jun 1994","ret":"3 Jun 1995","tags":"Swing 1–3 · Tush 1","text":"The first Digger was orange. A year later Ty switched the crab to red, so the orange one, made in the same fabric as Goldie, is the harder one to find."},"web":{"bd":"","style":"4041","rel":"25 Jun 1994","ret":"7 Jan 1996","tags":"Swing 1–3 · Tush 1","text":"A black spider with eight legs and a bright orange-red belly. He was only made with 1st to 3rd gen tags and retired after a year and a half."},"patti-magenta":{"bd":"","style":"4025","rel":"","ret":"","tags":"Swing 1 · Tush 1","text":"One of the Original Nine Beanie Babies. Patti the platypus came in several shades over the years, from deep fuchsia and raspberry to magenta and fuchsia."},"splash":{"bd":"8 Jul 1993","style":"4022","rel":"8 Jan 1994","ret":"11 May 1997","tags":"Swing 1–4 · Tush 1–3","text":"One of the Original Nine Beanie Babies, a black whale with a white belly. He was among the first Beanies ever retired."},"chocolate":{"bd":"27 Apr 1993","style":"4015","rel":"8 Jan 1994","ret":"31 Dec 1998","tags":"Swing 1–5 · Tush 1–6","text":"One of the Original Nine Beanie Babies. Chocolate the moose was the last of the Nine to retire, after five years in shops."},"derby-fine-mane":{"bd":"16 Sep 1995","style":"4008","rel":"3 Jun 1995","ret":"","tags":"Swing 3 · Tush 1–2","text":"The first of four Derby horses. His mane was made of about 20 strands of fine yarn, later swapped for 8 coarse strands, and he has no star on his forehead. That makes the fine mane version one of the rarest Beanies."},"lucky-7-felt-spots":{"bd":"","style":"4040","rel":"25 Jun 1994","ret":"27 Feb 1996","tags":"Swing 1–3 · Tush 1–2","text":"The first of three Lucky ladybugs, with seven felt spots glued on her back. Later versions had 21 and then 11 printed spots."},"zip-all-black":{"bd":"","style":"4004","rel":"7 Jan 1996","ret":"10 Mar 1996","tags":"Swing 3 · Tush 1","text":"The all-black Zip retired only about two months after release, before Ty changed the cat's look. That short run makes it one of the rare cats."},"garcia":{"bd":"1 Aug 1995","style":"4051","rel":"7 Jan 1996","ret":"11 May 1997","tags":"Swing 3–4 · Tush 2–3","text":"A tie-dye bear named after Jerry Garcia, sharing his birthday. He was reportedly retired over the use of the name, and Peace was released the same day."},"maple-pride-tush-tag":{"bd":"1 Jul 1996","style":"4600","rel":"1 Jan 1997","ret":"30 Jul 1999","tags":"Swing 4–5 · Tush 3–6","text":"The first country-exclusive bear, made for Canada. He was almost named Pride, and the earliest ones still say Pride on the tush tag, always with a 4th gen swing tag."},"britannia":{"bd":"15 Dec 1997","style":"4601","rel":"31 Dec 1997","ret":"26 Jul 1999","tags":"Swing 5 · Tush 6","text":"A UK-exclusive bear with a Union Flag on his chest and a red ribbon. He launched on New Year's Eve 1997, and the early patch-flag version is harder to find than the embroidered one."},"princess-pvc-indonesia":{"bd":"","style":"4300","rel":"29 Oct 1997","ret":"13 Apr 1999","tags":"Swing 4/5 · Tush 6","text":"Made to honour Princess Diana in 1997. Most Princess bears are common, but early ones filled with PVC pellets and made in Indonesia are the most valuable."},"peace":{"bd":"1 Feb 1996","style":"4053","rel":"11 May 1997","ret":"14 Jul 1999","tags":"Swing 4–5 · Tush 3–6","text":"A tie-dye bear with an embroidered peace sign. The dye varies so much that no two are exactly alike, and a few were made without the peace sign."},"peanut-light-blue":{"bd":"25 Jan 1995","style":"4062","rel":"1 Oct 1995","ret":"1 May 1998","tags":"Swing 3–5 · Tush 1–6","text":"The light blue Peanut replaced the royal blue one in late 1995 and stayed in shops for years, which is why it is the easy one to find."},"bongo":{"bd":"17 Aug 1995","style":"4067","rel":"17 Aug 1995","ret":"31 Dec 1998","tags":"Swing 3–5 · Tush 1–5","text":"First sold as Nana, then renamed Bongo. Bongo also came with a brown tail that matches the body, as well as this tan tail."},"quackers-with-wings":{"bd":"19 Apr 1994","style":"4024","rel":"25 Jun 1994","ret":"1 May 1998","tags":"Swing 2–5 · Tush 1–6","text":"The fixed Quackers, now with wings. A McDonald's Teenie Beanie version called Quacks came out in 1997."},"erin":{"bd":"17 Mar 1997","style":"4186","rel":"31 Jan 1998","ret":"21 May 1999","tags":"Swing 5 · Tush 6","text":"A green bear with a shamrock, born on St. Patrick's Day. About 12,000 were handed out at a Chicago Cubs game in 1999."},"ally":{"bd":"14 Mar 1994","style":"4032","rel":"25 Jun 1994","ret":"1 Oct 1997","tags":"Swing 1–4 · Tush 1–5","text":"An olive green alligator with brown patches along his back that look like scales. A childhood favourite for many collectors."},"inch":{"bd":"3 Sep 1995","style":"4044","rel":"15 Oct 1997","ret":"1 May 1998","tags":"Swing 4–5 · Tush 3–6","text":"A rainbow inchworm. He first came with felt antennae, which are rarer, then switched to yarn antennae like this one."},"claude":{"bd":"3 Sep 1996","style":"4083","rel":"11 May 1997","ret":"31 Dec 1998","tags":"Swing 4–5 · Tush 3–6","text":"A tie-dye crab. Some tush tags were misprinted with other names like Inky or Digger, and he was given to Sacramento Kings season ticket holders in 1999."},"goldie":{"bd":"14 Nov 1994","style":"4023","rel":"25 Jun 1994","ret":"31 Dec 1997","tags":"Swing 1–5 · Tush 1–6","text":"A bright orange goldfish made from the same fabric as the orange Digger. She stayed in shops for three and a half years."},"speedy":{"bd":"14 Aug 1994","style":"4030","rel":"25 Jun 1994","ret":"1 Oct 1997","tags":"Swing 1–4 · Tush 1–4","text":"A small green turtle with a brown shell marked with green lines."},"hoot":{"bd":"9 Aug 1995","style":"4073","rel":"7 Jan 1996","ret":"1 Oct 1997","tags":"Swing 3–4 · Tush 2–4","text":"A brown owl with a lighter face and belly and an orange beak, sold for about 21 months."},"ziggy":{"bd":"24 Dec 1995","style":"4063","rel":"3 Jun 1995","ret":"1 May 1998","tags":"Swing 3–4 · Tush 1–4","text":"A zebra with a black yarn mane and tail. Early ones had thin stripes; later ones switched to wide stripes."},"pouch":{"bd":"6 Nov 1996","style":"4161","rel":"1 Jan 1997","ret":"31 Mar 1999","tags":"Swing 4–5 · Tush 3–6","text":"A kangaroo with a tiny brown joey in her pouch. The joey often goes missing, so complete ones are worth more."},"gobbles":{"bd":"27 Nov 1996","style":"4034","rel":"1 Oct 1997","ret":"31 Mar 1999","tags":"Swing 4–5 · Tush 5–6","text":"A Thanksgiving turkey. Some were found missing a leg, and some got the wrong tush tag from Dotty or Tuffy."},"halo":{"bd":"31 Aug 1998","style":"4208","rel":"30 Sep 1998","ret":"19 Nov 1999","tags":"Swing 5 · Tush 6","text":"A white angel bear with shimmering wings and a matching halo."},"hope":{"bd":"23 Mar 1998","style":"4213","rel":"1 Jan 1999","ret":"23 Dec 1999","tags":"Swing 5 · Tush 7–8","text":"A praying bear sold for less than a year in 1999."},"millennium-millenium-tag":{"bd":"1 Jan 1999","style":"4226","rel":"1 Jan 1999","ret":"12 Nov 1999","tags":"Swing 5 · Tush 7–8","text":"Born on New Year's Day 1999. Many tags misspell the name as \"Millenium\", the famous typo this design is named for."},"fortune":{"bd":"6 Dec 1997","style":"4196","rel":"30 May 1998","ret":"24 Aug 1999","tags":"Swing 5 · Tush 6","text":"A panda with a red ribbon around his neck, on the market for about fifteen months."},"daisy":{"bd":"10 May 1994","style":"4006","rel":"25 Jun 1994","ret":"15 Sep 1998","tags":"Swing 1–5 · Tush 1–6","text":"A black cow with a white face and curved horns. About 10,000 were handed out at a Chicago Cubs game on 3 May 1998, and a special version honoured broadcaster Harry Caray."}};
+const BAN={"peanut-royal-blue":["#002891","paws"],"brownie-1st-gen-tag":["#915437","paws"],"nana":["#7e3f22","paws"],"quackers-wingless":["#efcb11","feathers"],"pinchers-punchers-tag":["#ba0206","bubbles"],"humphrey":["#b2702c","paws"],"peking":["#4b4b5a","paws"],"spot-without-a-spot":["#7a6f66","paws"],"teddy-old-face-violet":["#5b3fa8","paws"],"blackie-1st-gen-tag":["#3c3550","paws"],"mystic-fine-mane-tan-horn":["#d7a6e8","feathers"],"flash-1st-gen-tags":["#3d7fd0","bubbles"],"inky-tan-no-mouth":["#c08a6a","bubbles"],"chilly":["#7cc6f0","paws"],"trap":["#6c7488","paws"],"legs-1st-gen-tags":["#59921c","leaves"],"digger-orange":["#f07c01","bubbles"],"happy-grey":["#7d7ea8","paws"],"web":["#5a1c2a","leaves"],"slither":["#50361c","leaves"],"patti-magenta":["#a50d42","bubbles"],"squealer":["#e58fa0","paws"],"splash":["#245aa0","bubbles"],"chocolate":["#7d3a23","paws"],"bones":["#a3734c","paws"],"derby-fine-mane":["#804a2f","paws"],"lucky-7-felt-spots":["#ac161b","leaves"],"zip-all-black":["#3a2f48","paws"],"garcia":["#e2622f","paws"],"tabasco":["#c80c1f","paws"],"valentino":["#d12a3a","hearts"],"maple-pride-tush-tag":["#c8102e","stars"],"britannia":["#1f3a93","stars"],"princess-pvc-indonesia":["#4b2a96","hearts"],"peace":["#e05a9a","hearts"],"cubbie":["#956232","paws"],"peanut-light-blue":["#94b3de","paws"],"bongo":["#9b4a22","paws"],"quackers-with-wings":["#eac017","feathers"],"snort":["#b80f11","paws"],"erin":["#138a5a","stars"],"glory":["#2d4fc0","stars"],"ally":["#3e7d2e","leaves"],"inch":["#e0a81c","leaves"],"claude":["#d0702a","bubbles"],"goldie":["#d84603","bubbles"],"speedy":["#65a11d","leaves"],"hoot":["#976d4f","feathers"],"ziggy":["#55555f","paws"],"pouch":["#bd8356","paws"],"waddle":["#e86b08","bubbles"],"gobbles":["#99452d","feathers"],"halo":["#7fb6ff","stars"],"curly":["#a56b30","paws"],"hope":["#d79a4a","hearts"],"millennium-millenium-tag":["#b0168f","stars"],"the-end":["#3b2470","stars"],"fortune":["#b8202a","stars"],"daisy":["#5f7f3a","paws"],"spot-with-spot":["#7a6f66","paws"]};
+const MOTIF={
+ bubbles:'<circle cx="14" cy="18" r="6" fill="none" stroke="#fff" stroke-width="2"/><circle cx="44" cy="40" r="3.5" fill="none" stroke="#fff" stroke-width="2"/><circle cx="30" cy="52" r="2" fill="#fff"/>',
+ paws:'<g fill="#fff"><ellipse cx="20" cy="24" rx="6" ry="5"/><circle cx="12" cy="15" r="2.6"/><circle cx="18" cy="11" r="2.6"/><circle cx="25" cy="12" r="2.6"/><circle cx="29" cy="18" r="2.6"/></g>',
+ feathers:'<path d="M14 46 C 20 26, 34 14, 46 10 C 40 24, 28 38, 14 46 Z M14 46 L 40 16" fill="none" stroke="#fff" stroke-width="2"/>',
+ leaves:'<path d="M12 44 C 12 26, 26 14, 44 12 C 44 30, 30 44, 12 44 Z" fill="none" stroke="#fff" stroke-width="2"/><circle cx="46" cy="46" r="3" fill="#fff"/>',
+ hearts:'<path d="M28 44 C 10 32, 12 16, 22 16 C 26 16, 28 20, 28 22 C 28 20, 30 16, 34 16 C 44 16, 46 32, 28 44 Z" fill="#fff"/>',
+ stars:'<path d="M28 8 L33 22 L48 22 L36 31 L41 46 L28 37 L15 46 L20 31 L8 22 L23 22 Z" fill="#fff"/>'};
+function banStyle(d){const [c,m]=BAN[d.id]||['#6f5f86','paws'];
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 56 56" opacity=".08">${MOTIF[m]}</svg>`;
+  return `--bc:${c};--motif:url("data:image/svg+xml,${encodeURIComponent(svg)}")`}
+/* ---- owner perks: saved on the owner server after a wallet signature ---- */
+const STAGES={gold:'#ff9a2e',pink:'#ff5fb4',blue:'#3fa8ff',green:'#3ccf91',red:'#e4313b',violet:'#a970ff'};
+const SALE={none:['Not for sale','#3ccf91'],sale:['For sale','#ff9a2e']};
+const FLOORS={glow:'Glow',tiles:'Pixel tiles',rug:'Rug',none:'None'};
+const PARTS={sparks:'Sparks',hearts:'Hearts',coins:'₿ coins',stars:'Stars',none:'None'};
+const hsh=t=>[...t].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7);
+// a saved page shows only while the wallet that saved it still owns the Beanie (or has it listed for sale)
+function prof(m){const p=PROF[m.asset];return p&&(p.wallet===m.owner||m.owner===ESCROW)?p:{}}
+function badges(m){const b=[];if(m.owner===ESCROW)return b;
+  const n=D.designs.reduce((a,d)=>a+d.minted.filter(x=>x.owner===m.owner).length,0);
+  if(n>2)b.push([`Collector ×${n}`,`This wallet holds ${n} Beanies`]);
+  return b;
+}
+const NSTY={pixel:'Pixel',clean:'Clean',sticker:'Sticker',neon:'Neon'};
+const NPICK=['never selling','diamond paws','my first mint','gift for my kid','90s kid forever','open to offers'];
+function noteHTML(t,ns){return `<span class="note n-${NSTY[ns]?ns:'pixel'}">${esc(t)}</span>`}
+function xpfp(h){return `<span class="pfp"><img src="https://unavatar.io/x/${encodeURIComponent(h)}?fallback=false" alt="" onerror="this.remove()"><i>${esc(h[0]||'?').toUpperCase()}</i></span>`}
+/* ---- wallet: Phantom / Solflare / Backpack ---- */
+const WALLETS=[['Phantom',()=>window.phantom&&window.phantom.solana||(window.solana&&window.solana.isPhantom&&window.solana)],['Solflare',()=>window.solflare],['Backpack',()=>window.backpack]];
+let WAL=null,WALN='';try{WAL=localStorage.getItem('bbWallet')||null;WALN=localStorage.getItem('bbWalletName')||''}catch(e){}
+const isMine=m=>!!WAL&&(m.owner===WAL||(m.owner===ESCROW&&(PROF[m.asset]||{}).wallet===WAL));
+function myBeanies(){return WAL?D.designs.flatMap(d=>d.minted.map((m,i)=>({d,m,i}))).filter(x=>x.m.owner===WAL):[]}
+function renderWallet(){const b=$('#wbtn');if(!b)return;
+  if(!WAL){b.className='wbtn';b.innerHTML='Connect wallet';return}
+  const n=D?myBeanies().length:0;b.className='wbtn on';b.innerHTML=`<i></i>${WAL.slice(0,4)}…${WAL.slice(-4)}<small>${n} Beanie${n===1?'':'s'}</small>`}
+function setWallet(a,name){WAL=a;WALN=a?name||'':'';try{if(a){localStorage.setItem('bbWallet',a);localStorage.setItem('bbWalletName',WALN)}else{localStorage.removeItem('bbWallet');localStorage.removeItem('bbWalletName')}}catch(e){}renderWallet();heroOf=null;route()}
+function provider(){const w=WALLETS.find(x=>x[0]===WALN);return w&&w[1]()}
+const isPhone=()=>/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+function walletModal(){
+  let ov=$('#wmod');if(!ov){ov=document.createElement('div');ov.id='wmod';document.body.appendChild(ov)}
+  const close=()=>ov.remove();
+  if(WAL){const mine=myBeanies();
+    ov.innerHTML=`<div class="oedbg"></div><div class="oedp wbox"><div class="oedh"><h3>Your wallet</h3><button type="button" class="oedx" aria-label="Close">×</button></div>
+    <p class="wad">${WAL}</p>
+    ${mine.length?`<div class="lab">Your Beanies (${mine.length}) · tap one to customise it</div><div class="wgrid">${mine.map(({d,m,i})=>`<a href="#b--${d.id}--${m.edition}" style="--c:${TC[d.t]}"><img src="${im('v/'+m.file)}" alt=""><span>${esc(m.nft_name.replace(/ G\d$/,''))}</span></a>`).join('')}</div>`:`<p class="oedn">No bitBeanies in this wallet, so there is nothing to customise yet. Listed Beanies and ones bought in the last few minutes may not show yet.</p>`}
+    <div class="oedf"><button type="button" class="btn g" id="w_out">Disconnect</button></div></div>`;
+    ov.querySelector('#w_out').onclick=()=>{close();try{const p=provider();p&&p.disconnect&&p.disconnect()}catch(e){}setWallet(null)};
+    ov.querySelectorAll('.wgrid a').forEach(a=>a.onclick=close);
+  }else{
+    const any=WALLETS.some(w=>w[1]());
+    const deep='https://phantom.app/ul/browse/'+encodeURIComponent(location.href)+'?ref='+encodeURIComponent(location.origin);
+    ov.innerHTML=`<div class="oedbg"></div><div class="oedp wbox"><div class="oedh"><h3>Connect wallet</h3><button type="button" class="oedx" aria-label="Close">×</button></div>
+    <p class="oedn">Connect the wallet that holds your Beanie. Only the owner can customise its page. Saving asks you to sign a short message (free, no transaction).</p>
+    <div class="wlist">${WALLETS.map(([n,f],k)=>`<button type="button" data-w="${k}">${n}<small>${f()?'Detected':'Not found'}</small></button>`).join('')}</div>
+    <p class="wmsg" id="wmsg"></p>
+    ${!any&&isPhone()?`<a class="btn" href="${deep}" style="text-decoration:none;text-align:center">Open this page in the Phantom app</a>`:''}</div>`;
+    ov.querySelectorAll('[data-w]').forEach(b=>b.onclick=async()=>{const [name,f]=WALLETS[+b.dataset.w],pr=f(),msg=$('#wmsg');
+      if(!pr){msg.innerHTML=isPhone()?`${name} isn't in this browser. Open this page inside the ${name} app (its browser tab).`:`${name} isn't installed in this browser.`;return}
+      try{msg.textContent='Check your wallet…';const r=await pr.connect();const a=(r&&r.publicKey||pr.publicKey).toString();close();setWallet(a,name)}catch(e){msg.textContent='Connection cancelled.'}});
+  }
+  ov.querySelector('.oedbg').onclick=close;ov.querySelector('.oedx').onclick=close;
+}
+// sign + save on the owner server
+const B58='123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+function b58(u){let n=0n;for(const x of u)n=n*256n+BigInt(x);let s='';while(n>0n){s=B58[Number(n%58n)]+s;n/=58n}for(const x of u){if(x)break;s='1'+s}return s}
+async function signedSave(m,settings){
+  const pr=provider();if(!pr)throw new Error('Open your wallet again (connect it from the top bar).');
+  let a;try{const r=await pr.connect();a=(r&&r.publicKey||pr.publicKey).toString()}catch(e){throw new Error('Wallet connection cancelled.')}
+  if(a!==WAL){setWallet(a,WALN);throw new Error('Your wallet switched to another account. Pick the account that owns this Beanie.')}
+  const time=new Date().toISOString();
+  const body=settings?JSON.stringify({x:settings.x,note:settings.note,ns:settings.ns,stage:settings.stage,floor:settings.floor,parts:settings.parts,sale:settings.sale}):'reset';
+  const msg=`bitBeanieBabies owner settings\nAsset: ${m.asset}\nWallet: ${a}\nSettings: ${body}\nTime: ${time}`;
+  let sig;try{const r=await pr.signMessage(new TextEncoder().encode(msg),'utf8');sig=r&&r.signature?r.signature:r}catch(e){throw new Error('Signature cancelled. Nothing was saved.')}
+  const res=await fetch(API+'/profile',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({asset:m.asset,wallet:a,settings:settings?JSON.parse(body):null,time,sig:b58(new Uint8Array(sig))})}).catch(()=>null);
+  if(!res)throw new Error('Could not reach the save server. Try again in a minute.');
+  const j=await res.json().catch(()=>({}));if(!res.ok)throw new Error(j.error||'Saving failed.');
+  if(j.profile)PROF[m.asset]=j.profile;else delete PROF[m.asset];
+}
+document.addEventListener('click',e=>{if(e.target.closest('#wbtn,[data-connect]'))walletModal()});
+function ownerHTML(d,m){
+  const p=prof(m),short=m.owner===ESCROW?'Listed for sale':m.owner.slice(0,4)+'…'+m.owner.slice(-4);
+  const mine=isMine(m);
+  const who=p.x?`<a class="xchip" href="https://x.com/${encodeURIComponent(p.x)}" target="_blank" rel="noopener">${xpfp(p.x)}<b>@${esc(p.x)}</b><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M18.9 2H22l-7.6 8.7L23 22h-6.8l-5.3-6.9L4.8 22H1.7l8.1-9.3L1 2h7l4.8 6.3L18.9 2zm-1.2 18h1.9L7.4 4H5.4l12.3 16z"/></svg></a>`
+    :`<a class="wal" href="https://solscan.io/account/${m.owner}" target="_blank" rel="noopener" style="color:inherit">${short}</a>`;
+  const sale=p.sale&&SALE[p.sale]?(p.sale==='sale'?`<a class="sale" style="--sc:${SALE.sale[1]}" href="https://magiceden.io/item-details/${m.asset}" target="_blank" rel="noopener">For sale · view ↗</a>`:`<span class="sale" style="--sc:${SALE[p.sale][1]}">${SALE[p.sale][0]}</span>`):'';
+  return `<div class="ocard">
+    <div class="orow"><span class="olab">Owner</span>${who}${sale}${mine?`<span class="youown">You own this</span><button class="obtn" data-edit="${d.id}|${m.file}">Customise</button>`:(WAL?'':`<button class="olink" data-connect>Is this yours? Connect wallet</button>`)}</div>
+    ${p.note?`<div class="osays"><span class="olab2">Owner says</span>${noteHTML(p.note,p.ns)}</div>`:''}
+    ${badges(m).length?`<div class="obadges">${badges(m).map(([t,tt])=>`<span title="${esc(tt)}">${esc(t)}</span>`).join('')}</div>`:''}</div>`;
+}
+function applyStage(m){const h=document.querySelector('.hero3');if(!h)return;const p=prof(m),c=STAGES[p.stage];if(c)h.style.setProperty('--stg',c);else h.style.removeProperty('--stg');h.classList.toggle('stg',!!c);
+  h.dataset.floor=p.floor||'';h.dataset.parts=p.parts||'';
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-edit]');if(!b)return;
+  const [id,file]=b.dataset.edit.split('|'),d=D.designs.find(x=>x.id===id),i=d.minted.findIndex(x=>x.file===file),m=d.minted[i];
+  if(!isMine(m))return walletModal();
+  const p={...prof(m)},had=m.asset in PROF,orig=PROF[m.asset];
+  let ov=$('#oed');if(!ov){ov=document.createElement('div');ov.id='oed';document.body.appendChild(ov)}
+  ov.innerHTML=`<div class="oedbg"></div><form class="oedp" id="oedf">
+    <div class="oedh"><h3>Customise your Beanie</h3><button type="button" class="oedx" aria-label="Close">×</button></div>
+    <p class="oedn">Owner confirmed: ${WAL.slice(0,4)}…${WAL.slice(-4)} holds this Beanie. Saving asks your wallet to sign a short message (free, no transaction). If you sell it, your page settings go away.</p>
+    <label>Your X account<div class="pre"><span>@</span><input id="o_x" maxlength="15" placeholder="handle" value="${esc(p.x||'')}"></div></label>
+    <div class="xprev" id="o_xp"></div>
+    <label>Owner's note <small>(max 40)</small><input id="o_note" maxlength="40" placeholder="e.g. never selling" value="${esc(p.note||'')}"></label>
+    <div class="picks">${NPICK.map(t=>`<button type="button" data-pick="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+    <div class="lab">Note style<div class="seg nseg">${Object.entries(NSTY).map(([k,l])=>`<button type="button" data-ns="${k}" class="${(p.ns||'pixel')===k?'on':''}">${noteHTML(l,k)}</button>`).join('')}</div></div>
+    <div class="lab">Floor<div class="seg">${Object.entries(FLOORS).map(([k,l])=>`<button type="button" data-fl="${k}" class="${(p.floor||'glow')===k?'on':''}">${l}</button>`).join('')}</div></div>
+    <div class="lab">Floating particles<div class="seg">${Object.entries(PARTS).map(([k,l])=>`<button type="button" data-pt="${k}" class="${(p.parts||'sparks')===k?'on':''}">${l}</button>`).join('')}</div></div>
+    <div class="lab">Spotlight colour<div class="sw">${['',...Object.keys(STAGES)].map(k=>`<button type="button" data-s="${k}" class="${(p.stage||'')===k?'on':''}" style="background:${k?STAGES[k]:'#3a2656'}" title="${k||'Tier colour'}">${k?'':'–'}</button>`).join('')}</div></div>
+    <div class="lab">Sale sign<div class="seg">${[['','No sign'],...Object.entries(SALE).map(([k,v])=>[k,v[0]])].map(([k,l])=>`<button type="button" data-sale="${k}" class="${(p.sale||'')===k?'on':''}">${l}</button>`).join('')}</div></div>
+    <p class="wmsg" id="o_msg"></p><div class="oedf"><button type="button" class="btn g" id="o_reset">Reset</button><button class="btn" type="submit" id="o_save">Save</button></div></form>`;
+  const close=()=>ov.remove(),cancel=()=>{if(had)PROF[m.asset]=orig;else delete PROF[m.asset];applyStage(m);const info=$('#hinfo');if(info)info.innerHTML=infoHTML(d,m,i);close()};
+  ov.querySelector('.oedbg').onclick=cancel;ov.querySelector('.oedx').onclick=cancel;
+  ov.querySelectorAll('[data-s]').forEach(x=>x.onclick=()=>{p.stage=x.dataset.s;ov.querySelectorAll('[data-s]').forEach(y=>y.classList.toggle('on',y===x));live()});
+  const live=()=>{PROF[m.asset]={...p,wallet:m.owner,note:$('#o_note').value.trim()};applyStage(m);const info=$('#hinfo');if(info)info.innerHTML=infoHTML(d,m,i)};
+  ov.querySelectorAll('[data-fl]').forEach(x=>x.onclick=()=>{p.floor=x.dataset.fl;ov.querySelectorAll('[data-fl]').forEach(y=>y.classList.toggle('on',y===x));live()});
+  ov.querySelectorAll('[data-pt]').forEach(x=>x.onclick=()=>{p.parts=x.dataset.pt;ov.querySelectorAll('[data-pt]').forEach(y=>y.classList.toggle('on',y===x));live()});
+  $('#o_note').oninput=live;
+  ov.querySelectorAll('[data-pick]').forEach(x=>x.onclick=()=>{$('#o_note').value=x.dataset.pick;live()});
+  ov.querySelectorAll('[data-ns]').forEach(x=>x.onclick=()=>{p.ns=x.dataset.ns;ov.querySelectorAll('[data-ns]').forEach(y=>y.classList.toggle('on',y===x));live()});
+  const xp=()=>{const h=$('#o_x').value.trim().replace(/^@/,'').replace(/[^A-Za-z0-9_]/g,'');$('#o_xp').innerHTML=h?`${xpfp(h)}<b>@${esc(h)}</b><small>Picture comes from X</small>`:''};
+  $('#o_x').oninput=xp;xp();
+  ov.querySelectorAll('[data-sale]').forEach(x=>x.onclick=()=>{p.sale=x.dataset.sale;ov.querySelectorAll('[data-sale]').forEach(y=>y.classList.toggle('on',y===x))});
+  const busy=on=>{$('#o_save').disabled=on;$('#o_reset').disabled=on};
+  const done=()=>{const info=$('#hinfo');if(info)info.innerHTML=infoHTML(d,m,i);applyStage(m);close()};
+  const fail=e=>{busy(false);$('#o_msg').textContent=e.message||'Saving failed.'};
+  $('#o_reset').onclick=async()=>{busy(true);$('#o_msg').textContent='Check your wallet to sign…';
+    if(had)PROF[m.asset]=orig;else delete PROF[m.asset];
+    try{await signedSave(m,null);done()}catch(e){fail(e)}};
+  $('#oedf').onsubmit=async ev=>{ev.preventDefault();busy(true);$('#o_msg').textContent='Check your wallet to sign…';
+    const st={x:$('#o_x').value.trim().replace(/^@/,'').replace(/[^A-Za-z0-9_]/g,'').slice(0,15),note:$('#o_note').value.trim().replace(/[<>]/g,'').slice(0,40),ns:p.ns||'pixel',stage:p.stage||'',floor:p.floor||'',parts:p.parts||'',sale:p.sale||''};
+    if(had)PROF[m.asset]=orig;else delete PROF[m.asset];
+    try{await signedSave(m,st);done()}catch(e){fail(e);PROF[m.asset]={...st,wallet:m.owner}}};
+  setTimeout(()=>$('#o_x').focus(),50);
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#oed')){e.stopImmediatePropagation();$('#oed .oedx').click()}},true);
+/* ---- level 3 ---- */
+let heroOf=null,navDir=1;
+function infoHTML(d,m,i){
+  const top=Math.max(1,Math.ceil(100*m.rarity_rank/2010));
+  return `<div class="over">${d.t} · ${esc(d.a)} · Design #${d.rank}</div>
+     <h1>${esc(d.n)}</h1><div class="sub">#${m.edition} of ${d.supply}${d.v?' · '+esc(d.v):''}</div>
+     <div class="rankbox"><a class="r rlink" href="#lb--${m.rarity_rank}" title="See it on the leaderboard"><b>#${m.rarity_rank}</b><span>Rarity rank of 2,010 ›</span></a><div class="r"><b>Top ${top}%</b><span>of all Beanies</span></div><div class="r"><b>${i+1}<span style="font-size:22px;opacity:.6">/${d.minted.length}</span></b><span>rarest ${esc(d.n)} found</span></div></div>
+     <div class="abil">${TP_KEYS.map(([k,l])=>{const p=D.traitPct[k][m[k]]||0;return `<div class="ab"><div class="k">${l}</div><div class="v">${esc(m[k])}</div><div class="p">${p}% have it</div><div class="t"><i style="width:${Math.max(3,Math.min(100,p))}%;background:${TC[d.t]}"></i></div></div>`}).join('')}</div>
+     ${FACTS[d.id]?(f=>`<div class="real"><div class="rl">The real Beanie${WIKI[d.id]?`<a class="wiki" href="${WIKI[d.id]}" target="_blank" rel="noopener">📖 Read more on Beaniepedia ↗</a>`:''}</div>
+       <div class="rf">${f.bd?`<span>Born <b>${f.bd}</b></span>`:''}<span>Style <b>${f.style}</b></span>${f.rel?`<span>Made <b>${f.rel}${f.ret?' – '+f.ret:''}</b></span>`:''}<span>Tags <b>${f.tags}</b></span></div>
+       <p>${esc(f.text||d.w)} <span class="mu">Sold for ${esc(d.d)} today.</span></p></div>`)(FACTS[d.id]):`<div class="lore"><b>The real Beanie (${esc(d.y)}):</b> ${esc(d.w)} <span style="opacity:.75">Sold for ${esc(d.d)}.</span>${WIKI[d.id]?` <a class="wiki" href="${WIKI[d.id]}" target="_blank" rel="noopener">📖 Read more on Beaniepedia ↗</a>`:''}</div>`}
+     <div class="btns"><a class="btn" href="https://magiceden.io/item-details/${m.asset}" target="_blank" rel="noopener">View on Magic Eden ↗</a><a class="btn g" href="https://solscan.io/token/${m.asset}" target="_blank" rel="noopener">Solscan ↗</a><button class="btn g" onclick="location.hash='b--${d.id}'">See all ${d.supply}</button></div>
+     ${ownerHTML(d,m)}`;
+}
+function stagger(root){[...root.children].forEach((c,k)=>{c.classList.remove('fin');void c.offsetWidth;c.style.animationDelay=(k*45)+'ms';c.classList.add('fin')})}
+function viewHero(d,i){
+  i=+i;const m=d.minted[i];if(!m)return viewVariants(d);
+  crumbs([['The Collection','#'],[full(d),'#b--'+d.id],['#'+m.edition,'']]);
+  const go=k=>{navDir=k>i?1:-1;location.hash=`b--${d.id}--${d.minted[(k+d.minted.length)%d.minted.length].edition}`};
+  const setNav=()=>{$('#prev').onclick=()=>go(i-1);$('#next').onclick=()=>go(i+1);
+    document.querySelectorAll('.strip .s[data-k]').forEach(s=>{s.classList.toggle('on',+s.dataset.k===i);s.onclick=()=>{if(+s.dataset.k!==i)go(+s.dataset.k)}})};
+  if(heroOf===d.id&&$('#mwrap')){ // smooth swap: stage stays, card slides, text fades
+    const w=$('#mwrap'),info=$('#hinfo'),dir=navDir,red=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    w.style.transition=red?'none':'transform .22s ease-in,opacity .22s ease-in';
+    w.style.transform=`translateX(${-dir*90}px) rotateY(${dir*28}deg) scale(.92)`;w.style.opacity=0;
+    info.classList.add('fout');
+    clearTimeout(viewHero.t);
+    viewHero.t=setTimeout(()=>{
+      $('#mimg').src=im('v/'+m.file);
+      info.innerHTML=infoHTML(d,m,i);info.classList.remove('fout');stagger(info);applyStage(m);
+      w.style.transition='none';w.style.transform=`translateX(${dir*90}px) rotateY(${-dir*28}deg) scale(.92)`;void w.offsetWidth;
+      w.style.transition=red?'none':'transform .45s cubic-bezier(.2,.9,.25,1.15),opacity .3s ease-out';w.style.transform='';w.style.opacity=1;
+      setNav();
+    },red?0:230);
+    return;
+  }
+  heroOf=d.id;scrollTo(0,0);
+  const sparks=Array.from({length:18},()=>`<i style="left:${10+Math.random()*80}%;bottom:${60+Math.random()*60}px;animation-delay:${(Math.random()*5).toFixed(2)}s"></i>`).join('');
+  $('#app').innerHTML=`<div class="view hero3" style="${tierVars(d.t)}"><button class="backlink" id="back" onclick="location.hash='b--${d.id}'"><b>‹</b>All ${esc(d.n)} copies</button>
+   <div class="stage" id="stage"><button class="arrow l" id="prev" title="Previous">‹</button><button class="arrow r" id="next" title="Next">›</button><div class="beam"></div><div class="floor"></div><div class="ring"></div><div class="sparks">${sparks}</div>
+     <div class="floatwrap"><div id="mwrap"><div class="model" id="model"><div class="edge"></div><div class="face"><img class="pix" id="mimg" src="${im('v/'+m.file)}" alt=""></div><div class="gl"></div></div></div></div></div>
+   <div><div class="info" id="hinfo">${infoHTML(d,m,i)}</div>
+     <div class="strip">${d.minted.map((x,k)=>`<div class="s" data-k="${k}"><img class="pix" src="${im('v/'+x.file)}" alt=""></div>`).join('')}${d.supply-d.minted.length?`<a class="s lockd" href="#lb" title="Open the leaderboard"><b>+${d.supply-d.minted.length}</b><span>not minted</span></a>`:''}</div></div>
+   </div>`;
+  setNav();applyStage(m);
+  if(SHOW3D&&HAS3D[d.id]){const st0=$('#stage');st0.insertAdjacentHTML('beforeend',`<div id="m3d"></div><div class="v3"><div class="tg"><button id="b3d" class="on">3D</button><button id="bcard">Card</button></div><div class="tg" id="vers">${HAS3D[d.id].map((v,k)=>`<button data-v="${k}">${v.n}</button>`).join('')}</div><span class="hint">Drag to spin</span></div>`);
+    const set=on=>{st0.classList.toggle('has3d',on);$('#b3d').classList.toggle('on',on);$('#bcard').classList.toggle('on',!on);$('.v3 .hint').style.visibility=on?'':'hidden';try{localStorage.setItem('b3d',on?'1':'0')}catch(e){}};
+    $('#b3d').onclick=()=>set(true);$('#bcard').onclick=()=>set(false);
+    let pref='1';try{pref=localStorage.getItem('b3d')??'1'}catch(e){}
+    set(pref!=='0');
+    const vs=HAS3D[d.id],showV=k=>{k=Math.min(Math.max(+k||0,0),vs.length-1);try{localStorage.setItem('b3dv5',k)}catch(e){}
+      document.querySelectorAll('#vers button').forEach(b=>b.classList.toggle('on',+b.dataset.v===k));
+      $('#m3d').innerHTML='<div class="m3i"><div class="ld">Loading 3D…</div></div>';const el=$('#m3d .m3i');
+      window.mount3D?window.mount3D(el,vs[k]):(window.pend3D=[el,vs[k]])};
+    document.querySelectorAll('#vers button').forEach(b=>b.onclick=()=>showV(b.dataset.v));
+    let vk=vs.length-1;try{const x=localStorage.getItem('b3dv5');if(x!==null)vk=+x}catch(e){}
+    showV(vk);}
+  const st=$('#stage'),md=$('#model');
+  st.onmousemove=e=>{const r=st.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;md.style.transform=`rotateY(${x*34}deg) rotateX(${-y*22}deg)`;md.querySelector('.gl').style.setProperty('--gx',(50+x*120)+'%')};
+  st.onmouseleave=()=>md.style.transform='';
+  if(!st.matches(':hover'))md.style.transform='rotateY(-14deg) rotateX(4deg)';
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#back')&&!e.target.matches('input')){$('#back').click();return}if(!/^#b--.+--\d+$/.test(location.hash))return;if(e.key==='ArrowLeft')$('#prev')?.click();if(e.key==='ArrowRight')$('#next')?.click();if(e.key==='Escape')location.hash=location.hash.replace(/--\d+$/,'')});
+</script>
+</body>
+</html>
