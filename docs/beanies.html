@@ -654,6 +654,7 @@ a.wiki:hover{background:rgba(255,210,63,.12);border-style:solid}
 }
 @media(max-width:400px){.snav .logo span{display:none}}
 .why{margin:4px 0 2px;font-size:13px;line-height:1.45;background:#1d1230;border:1px solid #3a2656;border-radius:10px;padding:8px 12px}.why summary{cursor:pointer;font-weight:800;color:#cdb9e6;list-style:none}.why summary::-webkit-details-marker{display:none}.why summary::after{content:" ›";opacity:.6}.why[open] summary::after{content:" ⌄"}.why p{margin:6px 0 0;color:#cdb9e6;opacity:.9}
+.nonote{font-size:13px;font-style:italic;opacity:.5}.ohint{margin-top:8px;font-size:12.5px;opacity:.55}
 </style>
 </head>
 <body class="tB tD">
@@ -911,11 +912,11 @@ function ownerHTML(d,m){
   const p=prof(m),short=m.owner===ESCROW?'Listed for sale':m.owner.slice(0,4)+'…'+m.owner.slice(-4);
   const mine=isMine(m);
   const who=p.x?`<a class="xchip" href="https://x.com/${encodeURIComponent(p.x)}" target="_blank" rel="noopener">${xpfp(p.x)}<b>@${esc(p.x)}</b><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M18.9 2H22l-7.6 8.7L23 22h-6.8l-5.3-6.9L4.8 22H1.7l8.1-9.3L1 2h7l4.8 6.3L18.9 2zm-1.2 18h1.9L7.4 4H5.4l12.3 16z"/></svg></a>`
-    :`<a class="wal" href="https://solscan.io/account/${m.owner}" target="_blank" rel="noopener" style="color:inherit">${short}</a>`;
+    :`<a class="wal" href="https://solscan.io/account/${m.owner}" target="_blank" rel="noopener" style="color:inherit">${short}</a>${m.owner===ESCROW?'':'<span class="nox">No X linked yet</span>'}`;
   const sale=p.sale&&SALE[p.sale]?(p.sale==='sale'?`<a class="sale" style="--sc:${SALE.sale[1]}" href="https://magiceden.io/item-details/${m.asset}" target="_blank" rel="noopener">For sale · view ↗</a>`:`<span class="sale" style="--sc:${SALE[p.sale][1]}">${SALE[p.sale][0]}</span>`):'';
   return `<div class="ocard">
     <div class="orow"><span class="olab">Owner</span>${who}${sale}${mine?`<span class="youown">You own this</span><button class="obtn" data-edit="${d.id}|${m.file}">Customise</button>`:(WAL?'':`<button class="olink" data-connect>Is this yours? Connect wallet</button>`)}</div>
-    ${p.note?`<div class="osays"><span class="olab2">Owner says</span>${noteHTML(p.note,p.ns)}</div>`:''}
+    ${p.note?`<div class="osays"><span class="olab2">Owner says</span>${noteHTML(p.note,p.ns)}</div>`:`<div class="osays"><span class="olab2">Owner says</span><span class="nonote">No note yet</span></div>`}${!p.x&&!p.note&&!mine?'<div class="ohint">The owner can link their X, add a note and style this stage.</div>':''}
     ${badges(m).length?`<div class="obadges">${badges(m).map(([t,tt])=>`<span title="${esc(tt)}">${esc(t)}</span>`).join('')}</div>`:''}</div>`;
 }
 function applyStage(m){const h=document.querySelector('.hero3');if(!h)return;const p=prof(m),c=STAGES[p.stage];if(c)h.style.setProperty('--stg',c);else h.style.removeProperty('--stg');h.classList.toggle('stg',!!c);
