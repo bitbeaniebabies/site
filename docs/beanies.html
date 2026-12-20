@@ -656,6 +656,8 @@ a.wiki:hover{background:rgba(255,210,63,.12);border-style:solid}
 .why{margin:6px 0 0;font-size:13px;color:#cdb9e6;display:flex;align-items:center;gap:6px;justify-content:flex-end}.tip{position:relative;display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;border:1.5px solid #cdb9e6;font:800 11px/1 Nunito;font-style:italic;cursor:help;outline:none}.tip:hover,.tip:focus{background:#cdb9e6;color:#1d1230}.tip .bub{display:none;position:absolute;right:-8px;bottom:calc(100% + 10px);width:270px;padding:10px 12px;border-radius:10px;background:#0e0818;border:1px solid #4a3368;box-shadow:0 10px 24px rgba(0,0,0,.6);color:#e9defa;font:600 12.5px/1.45 Nunito;font-style:normal;text-align:left;z-index:5}.tip .bub::after{content:"";position:absolute;right:12px;top:100%;border:7px solid transparent;border-top-color:#4a3368}.tip:hover .bub,.tip:focus .bub{display:block}.tip .bub b{color:#ffd23f}
 .nonote{font-size:13px;font-style:italic;opacity:.5}.ohint{margin-top:8px;font-size:12.5px;opacity:.55}
 .snav .mus{font-size:16px;gap:6px}.snav .mus span{font-size:13px}.snav .mus.on{--c:#3a2656;color:var(--gold);border-color:var(--edge)}.snav .mus.on::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--gold);box-shadow:0 0 6px var(--gold);animation:mpulse 1s infinite alternate}@keyframes mpulse{to{opacity:.3}}@media(max-width:860px){.snav .mus span{display:none}.snav .mus{padding:0 11px}}
+.tver{display:inline-block;vertical-align:middle;margin-left:8px;font:10px Silkscreen,monospace;letter-spacing:.08em;color:#cdb9e6;opacity:.55;padding:3px 8px;border:1px solid rgba(205,185,230,.25);border-radius:999px;-webkit-text-fill-color:#cdb9e6;text-shadow:none}
+.pver{max-width:1600px;margin:0 auto;padding:10px 24px 22px;text-align:right;font:10px Silkscreen,monospace;letter-spacing:.08em;color:#cdb9e6;opacity:.4}
 </style>
 </head>
 <body class="tB tD">
@@ -668,6 +670,7 @@ a.wiki:hover{background:rgba(255,210,63,.12);border-style:solid}
   <nav class="crumbs" id="crumbs" hidden></nav><div hidden><div class="stat"><div><b id="sF">0</b><span>Beanies found</span></div><div><b id="sM">0</b><span>Minted</span></div></div></div>
 </div></nav>
 <main id="app"></main>
+<div class="pver" id="pver"></div>
 <script>
 const TC={Grail:'#e4313b',Rare:'#8a4dff',Uncommon:'#1f9e72',Common:'#8d7aa8'};
 const TIERS=['Grail','Rare','Uncommon','Common'];
@@ -683,6 +686,8 @@ function full(d){return d.n+(d.v?` (${d.v})`:'')}
 /* 3D viewer hidden (Woof 2026-12-20). Turn on with ?3d in the URL or localStorage.bb3d='1' */
 const SHOW3D=false;
 const HAS3D={};
+const VERSION='1.0'; // bump when the Collection page gets new features (1.1, 1.2 ...)
+document.getElementById('pver').textContent='bitBeanieBabies Collection v'+VERSION;
 const API=(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&new URLSearchParams(location.search).get('api'))||'https://bitbeanies-owners.fly.dev';
 const COLL='7HbWh5aLdAv7R6eufCBtCpuyYdqyDAsF219hwjM39g7V',ESCROW='1BWutmTvYPwDtmw9abTkS4Ssr8no61spGAvW1X6NDix';
 // pictures: designs from /col/b, minted Beanies from /n (only minted ones are ever requested)
@@ -739,7 +744,7 @@ function heroBanner(){const S=stats();
   const order=[fan[1],fan[3],fan[0],fan[2],fan[4]].filter(Boolean);
   return `<section class="mhero"><div class="pat"></div>
   <div class="fan">${order.map((d,i)=>`<a class="fc" href="#b--${d.id}" style="--c:${TC[d.t]};--cg:${hexA(TC[d.t],.5)};--r:${ang[i]}deg;--x:${dx[i]}px;--y:${Math.abs(ang[i])*1.1}px;z-index:${5-Math.abs(i-2)}"><img src="${im('b/'+d.id)}" alt=""><span>${esc(d.n)}</span></a>`).join('')}</div>
-  <div class="mtxt"><h2>The Collection</h2><p>${S.total.toLocaleString('en-US')} Beanies in 60 designs. Every card you see was minted by someone. The grey ones are still out there, waiting to be found.</p>
+  <div class="mtxt"><h2>The <span style="white-space:nowrap">Collection<span class="tver" title="Collection page version">v${VERSION}</span></span></h2><p>${S.total.toLocaleString('en-US')} Beanies in 60 designs. Every card you see was minted by someone. The grey ones are still out there, waiting to be found.</p>
   <div class="cta"><a href="/mint">Mint a Beanie</a><a href="/holders">Find My Beanies</a><a href="#lb">Leaderboard</a></div></div>
   <div class="nums"><div class="big"><b>${S.found}/60</b><span>designs found</span><div class="tr"><i style="width:${S.found/60*100}%"></i></div></div>
   <div class="big"><b>${S.minted.toLocaleString('en-US')}/${S.total.toLocaleString('en-US')}</b><span>minted</span><div class="tr"><i style="width:${S.minted/S.total*100}%"></i></div></div></div></section>`}
