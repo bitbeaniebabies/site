@@ -620,16 +620,49 @@ a.wiki:hover{background:rgba(255,210,63,.12);border-style:solid}
 .strip a.s.lockd:hover{opacity:1;border-color:var(--gold);transform:translateY(-3px)}
 .lbdes{margin:-2px 0 12px;padding:10px 14px;border-radius:12px;background:#24163a;border:1px solid #4a3368;font-weight:700;font-size:14px}
 .lbdes a{color:var(--gold);margin-left:8px;text-decoration:none}
+
+/* site header (same as the rest of bitbeaniebabies.com) */
+.snav{--ink:#f6efff;--mute:#b6a6c9;--line:#45315f;--edge:#07030c;--card:#281a3b;--card2:#33224a;position:sticky;top:0;z-index:40;background:rgba(22,13,34,.86);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);font:16px/1.5 Nunito,system-ui,sans-serif}
+.snav .wrap{max-width:1200px;margin:0 auto;padding:0 max(4vw,18px);display:flex;align-items:center;gap:20px;min-height:66px}
+.snav .logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font:800 21px "Baloo 2";margin-right:auto}
+.snav .logo img.heart{width:46px;height:46px;filter:drop-shadow(2px 3px 0 rgba(0,0,0,.35))}
+.snav .links{display:flex;gap:22px}.snav .links a{color:var(--mute);text-decoration:none;font-weight:700;white-space:nowrap}.snav .links a:hover{color:var(--ink)}
+.snav .links a[aria-current]{color:var(--ink)}
+.snav .nbtn{--c:var(--org);font:800 14px Nunito,sans-serif;border:3px solid var(--edge);border-radius:12px;min-height:38px;padding:0 14px;cursor:pointer;background:var(--c);color:#1b0f00;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;box-shadow:3px 3px 0 var(--edge);transition:transform .08s,box-shadow .08s;white-space:nowrap}
+.snav .nbtn:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--edge)}
+.snav .nbtn:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--edge)}
+.snav .nbtn.alt{--c:var(--card2);color:var(--ink)}
+.snav .nbtn.on i{width:8px;height:8px;border-radius:50%;background:#3ee07a;box-shadow:0 0 6px #3ee07a}
+.snav .nbtn small{font-weight:700;opacity:.65;font-size:12px}
+.snav .links .more{display:none;position:relative;flex:none}
+.snav .more summary{list-style:none;cursor:pointer;color:var(--mute);font-weight:700;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.snav .more summary::-webkit-details-marker{display:none}
+.snav .more summary:hover,.snav .more[open] summary{color:var(--ink)}.snav .more[open] summary svg{transform:rotate(180deg)}
+.snav .mdrop{position:absolute;right:0;top:calc(100% + 10px);min-width:190px;background:var(--card);border:3px solid var(--edge);border-radius:12px;box-shadow:5px 5px 0 var(--edge);padding:6px;display:grid;z-index:30}
+.snav .links .mdrop a{padding:11px 12px;border-radius:8px;font-size:15px;color:var(--ink)}
+.snav .links .mdrop a:hover{background:var(--card2)}
+@media(max-width:1240px){.snav .links .mm{display:none}.snav .links .more{display:block}}
+@media(max-width:860px){
+ .snav .wrap{flex-wrap:wrap;gap:10px 14px;min-height:0;padding-top:10px;padding-bottom:0}
+ .snav .links{display:flex;order:3;width:100%;gap:4px;overflow:visible;margin:0 -6px}
+ .snav .links a{flex:none;font-size:14px;padding:9px 10px 11px}
+ .snav .links a[aria-current]{box-shadow:inset 0 -3px 0 var(--org)}
+ .snav .links .findl{display:none}
+ .snav .more summary{font-size:14px;padding:9px 10px 11px}
+ .snav .mdrop{top:calc(100% + 6px)}
+ .snav .nbtn small{display:none}
+}
+@media(max-width:400px){.snav .logo span{display:none}}
 </style>
 </head>
 <body class="tB tD">
-<header class="top">
-  <a class="brand" id="home" href="/" style="color:inherit;text-decoration:none"><img src="/heart-logo.png" alt="">bitBeanieBabies</a>
-  <nav class="crumbs" id="crumbs"></nav>
-  <nav class="mnav"><a href="/#lore">The lore</a><a class="on" href="#" data-nav="col">The Beanies</a><a href="/rarity">Rarity</a><a href="/tributes">Tributes</a><a href="/board">Beanie Board</a><a href="/holders">Find My Beanies</a></nav>
-  <button class="wbtn" id="wbtn">Connect wallet</button><a class="mbtn" href="/mint">Mint a Beanie</a>
-  <div class="stat"><div><b id="sF">0</b><span>Beanies found</span></div><div><b id="sM">0</b><span>Minted</span></div></div>
-</header>
+<nav class="snav"><div class="wrap">
+  <a class="logo" href="/"><img class="heart" src="/heart-logo.png" alt=""><span>bitBeanieBabies</span></a>
+  <div class="links"><a href="/#lore">The lore</a><a href="#" data-nav="col" aria-current="page">The Beanies</a><a href="/rarity">Rarity</a><a class="mm" href="/tributes">Tributes</a><a class="mm" href="/board">Beanie Board</a><details class="more"><summary>More<svg viewBox="0 0 10 6" width="10" height="6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2"/></svg></summary><div class="mdrop"><a href="/tributes">Tributes</a><a href="/board">Beanie Board</a></div></details><a class="findl" href="/holders">Find My Beanies</a></div>
+  <button class="nbtn sm alt" id="wbtn">Connect wallet</button>
+  <a class="nbtn sm" href="/mint">Mint now</a>
+  <nav class="crumbs" id="crumbs" hidden></nav><div hidden><div class="stat"><div><b id="sF">0</b><span>Beanies found</span></div><div><b id="sM">0</b><span>Minted</span></div></div></div>
+</div></nav>
 <main id="app"></main>
 <script>
 const TC={Grail:'#e4313b',Rare:'#8a4dff',Uncommon:'#1f9e72',Common:'#8d7aa8'};
@@ -712,7 +745,7 @@ function tickHTML(){const it=recentMints().map(({d,m,i})=>`<a class="it" href="#
 function bindTick(){}
 
 /* ---- leaderboard mosaic ---- */
-function setNav(k){document.querySelectorAll('.mnav [data-nav]').forEach(a=>a.classList.toggle('on',a.dataset.nav===k))}
+function setNav(k){}
 let LBT='All',LBMINE=false;
 function rankMap(){const R=new Array(2011).fill(null);D.designs.forEach(d=>d.minted.forEach((m,i)=>{const r=+m.rarity_rank;if(r>=1&&r<=2010)R[r]={d,m,i}}));return R}
 function viewBoard(hl,did){heroOf=null;if(hl||did){LBT="All";LBMINE=false}const DD=did&&D.designs.find(x=>x.id===did);crumbs([['Leaderboard','#lb']]);if(!hl)scrollTo(0,0);
@@ -827,8 +860,8 @@ let WAL=null,WALN='';try{WAL=localStorage.getItem('bbWallet')||null;WALN=localSt
 const isMine=m=>!!WAL&&(m.owner===WAL||(m.owner===ESCROW&&(PROF[m.asset]||{}).wallet===WAL));
 function myBeanies(){return WAL?D.designs.flatMap(d=>d.minted.map((m,i)=>({d,m,i}))).filter(x=>x.m.owner===WAL):[]}
 function renderWallet(){const b=$('#wbtn');if(!b)return;
-  if(!WAL){b.className='wbtn';b.innerHTML='Connect wallet';return}
-  const n=D?myBeanies().length:0;b.className='wbtn on';b.innerHTML=`<i></i>${WAL.slice(0,4)}…${WAL.slice(-4)}<small>${n} Beanie${n===1?'':'s'}</small>`}
+  if(!WAL){b.className='nbtn sm alt';b.innerHTML='Connect wallet';return}
+  const n=D?myBeanies().length:0;b.className='nbtn sm alt on';b.innerHTML=`<i></i>${WAL.slice(0,4)}…${WAL.slice(-4)}<small>${n} Beanie${n===1?'':'s'}</small>`}
 function setWallet(a,name){WAL=a;WALN=a?name||'':'';try{if(a){localStorage.setItem('bbWallet',a);localStorage.setItem('bbWalletName',WALN)}else{localStorage.removeItem('bbWallet');localStorage.removeItem('bbWalletName')}}catch(e){}renderWallet();heroOf=null;route()}
 function provider(){const w=WALLETS.find(x=>x[0]===WALN);return w&&w[1]()}
 const isPhone=()=>/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
@@ -995,5 +1028,6 @@ function viewHero(d,i){
 }
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#back')&&!e.target.matches('input')){$('#back').click();return}if(!/^#b--.+--\d+$/.test(location.hash))return;if(e.key==='ArrowLeft')$('#prev')?.click();if(e.key==='ArrowRight')$('#next')?.click();if(e.key==='Escape')location.hash=location.hash.replace(/--\d+$/,'')});
 </script>
+<script>document.addEventListener("click",function(e){document.querySelectorAll("details.more[open]").forEach(function(d){if(!d.contains(e.target))d.open=false})})</script>
 </body>
 </html>
