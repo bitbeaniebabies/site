@@ -554,7 +554,7 @@ main{max-width:1880px}
 .n-clean{font:700 15px Nunito;color:#fff;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:999px}
 .n-sticker{font:800 14px Nunito;color:#1a0f28;background:var(--gold);border-radius:6px;transform:rotate(-2deg);box-shadow:0 3px 0 #b8860b}
 .n-neon{font:800 15px Nunito;color:#ff7be5;background:transparent;border:2px solid #ff7be5;border-radius:10px;text-shadow:0 0 8px #ff3fd8;box-shadow:0 0 10px rgba(255,63,216,.45),inset 0 0 8px rgba(255,63,216,.25)}
-.picks{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 10px}
+.picks{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}.picks button.on{background:var(--org);border-color:var(--org);color:#1b0f00}
 .picks button{padding:4px 10px;border-radius:999px;border:1px solid #4a3368;background:#24163a;color:#cdb9e6;font:700 12px Nunito;cursor:pointer}.picks button:hover{color:#fff;border-color:var(--gold)}
 .nseg button{padding:6px 8px!important;background:transparent!important}
 .nseg button .note{font-size:11px;padding:3px 8px}
@@ -933,8 +933,7 @@ document.addEventListener('click',e=>{
     <p class="oedn">Owner confirmed: ${WAL.slice(0,4)}…${WAL.slice(-4)} holds this Beanie. If you sell it, your page settings go away.</p>
     <label>Your X account<div class="pre"><span>@</span><input id="o_x" maxlength="15" placeholder="handle" value="${esc(p.x||'')}"></div></label>
     <div class="xprev" id="o_xp"></div>
-    <label>Owner's note <small>(max 40)</small><input id="o_note" maxlength="40" placeholder="e.g. never selling" value="${esc(p.note||'')}"></label>
-    <div class="picks">${NPICK.map(t=>`<button type="button" data-pick="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+    <div class="lab">Owner's note <small>(pick one, click again to remove)</small><div class="picks">${NPICK.map(t=>`<button type="button" data-pick="${esc(t)}" class="${p.note===t?'on':''}">${esc(t)}</button>`).join('')}</div></div>
     <div class="lab">Note style<div class="seg nseg">${Object.entries(NSTY).map(([k,l])=>`<button type="button" data-ns="${k}" class="${(p.ns||'pixel')===k?'on':''}">${noteHTML(l,k)}</button>`).join('')}</div></div>
     <div class="lab">Floor<div class="seg">${Object.entries(FLOORS).map(([k,l])=>`<button type="button" data-fl="${k}" class="${(p.floor||'glow')===k?'on':''}">${l}</button>`).join('')}</div></div>
     <div class="lab">Floating particles<div class="seg">${Object.entries(PARTS).map(([k,l])=>`<button type="button" data-pt="${k}" class="${(p.parts||'sparks')===k?'on':''}">${l}</button>`).join('')}</div></div>
@@ -944,11 +943,10 @@ document.addEventListener('click',e=>{
   const close=()=>ov.remove(),cancel=()=>{if(had)PROF[m.asset]=orig;else delete PROF[m.asset];applyStage(m);const info=$('#hinfo');if(info)info.innerHTML=infoHTML(d,m,i);close()};
   ov.querySelector('.oedbg').onclick=cancel;ov.querySelector('.oedx').onclick=cancel;
   ov.querySelectorAll('[data-s]').forEach(x=>x.onclick=()=>{p.stage=x.dataset.s;ov.querySelectorAll('[data-s]').forEach(y=>y.classList.toggle('on',y===x));live()});
-  const live=()=>{PROF[m.asset]={...p,wallet:m.owner,note:$('#o_note').value.trim()};applyStage(m);const info=$('#hinfo');if(info)info.innerHTML=infoHTML(d,m,i)};
+  const live=()=>{PROF[m.asset]={...p,wallet:m.owner,note:p.note||''};applyStage(m);const info=$('#hinfo');if(info)info.innerHTML=infoHTML(d,m,i)};
   ov.querySelectorAll('[data-fl]').forEach(x=>x.onclick=()=>{p.floor=x.dataset.fl;ov.querySelectorAll('[data-fl]').forEach(y=>y.classList.toggle('on',y===x));live()});
   ov.querySelectorAll('[data-pt]').forEach(x=>x.onclick=()=>{p.parts=x.dataset.pt;ov.querySelectorAll('[data-pt]').forEach(y=>y.classList.toggle('on',y===x));live()});
-  $('#o_note').oninput=live;
-  ov.querySelectorAll('[data-pick]').forEach(x=>x.onclick=()=>{$('#o_note').value=x.dataset.pick;live()});
+  ov.querySelectorAll('[data-pick]').forEach(x=>x.onclick=()=>{p.note=p.note===x.dataset.pick?'':x.dataset.pick;ov.querySelectorAll('[data-pick]').forEach(y=>y.classList.toggle('on',y.dataset.pick===p.note));live()});
   ov.querySelectorAll('[data-ns]').forEach(x=>x.onclick=()=>{p.ns=x.dataset.ns;ov.querySelectorAll('[data-ns]').forEach(y=>y.classList.toggle('on',y===x));live()});
   const xp=()=>{const h=$('#o_x').value.trim().replace(/^@/,'').replace(/[^A-Za-z0-9_]/g,'');$('#o_xp').innerHTML=h?`${xpfp(h)}<b>@${esc(h)}</b><small>Picture comes from X</small>`:''};
   $('#o_x').oninput=xp;xp();
@@ -960,7 +958,7 @@ document.addEventListener('click',e=>{
     if(had)PROF[m.asset]=orig;else delete PROF[m.asset];
     try{await signedSave(m,null);done()}catch(e){fail(e)}};
   $('#oedf').onsubmit=async ev=>{ev.preventDefault();busy(true);$('#o_msg').textContent='Check your wallet to sign…';
-    const st={x:$('#o_x').value.trim().replace(/^@/,'').replace(/[^A-Za-z0-9_]/g,'').slice(0,15),note:$('#o_note').value.trim().replace(/[<>]/g,'').slice(0,40),ns:p.ns||'pixel',stage:p.stage||'',floor:p.floor||'',parts:p.parts||'',sale:p.sale||''};
+    const st={x:$('#o_x').value.trim().replace(/^@/,'').replace(/[^A-Za-z0-9_]/g,'').slice(0,15),note:NPICK.includes(p.note)?p.note:'',ns:p.ns||'pixel',stage:p.stage||'',floor:p.floor||'',parts:p.parts||'',sale:p.sale||''};
     if(had)PROF[m.asset]=orig;else delete PROF[m.asset];
     try{await signedSave(m,st);done()}catch(e){fail(e);PROF[m.asset]={...st,wallet:m.owner}}};
   setTimeout(()=>$('#o_x').focus(),50);
