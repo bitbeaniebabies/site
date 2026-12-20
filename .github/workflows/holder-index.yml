@@ -22,7 +22,7 @@ jobs:
           while [ $(date +%s) -lt $end ]; do
             git pull -q --rebase || true
             node scripts/holder-index.mjs || echo "index failed, retry next round"
-            git add docs/assets.json
+            git add docs/assets.json docs/col/minted.json
             if ! git diff --cached --quiet; then
               git commit -q -m "holder index: update assets.json"
               git push -q || { git pull -q --rebase && git push -q; } || echo "push failed"

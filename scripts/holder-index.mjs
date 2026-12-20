@@ -17,12 +17,29 @@ const call = async (method, params) => {
 // a signature a little back from the newest, taken first: anything minted while DAS catches up is re-checked live by the page
 const recent = await call('getSignaturesForAddress', [cfg.collection, { limit: 5 }]);
 const newest = recent[recent.length - 1];
-const owners = {}, uris = {};
+const owners = {}, uris = {}, names = {}, order = [];
 for (let page = 1; page < 30; page++) {
-  const r = await call('getAssetsByGroup', { groupKey: 'collection', groupValue: cfg.collection, page, limit: 1000 });
-  for (const it of r.items || []) if (!it.burnt) { owners[it.id] = it.ownership?.owner || ''; uris[it.id] = (it.content?.json_uri || '').replace('https://arweave.net/', 'ar:'); }
+  const r = await call('getAssetsByGroup', { groupKey: 'collection', groupValue: cfg.collection, page, limit: 1000, sortBy: { sortBy: 'created', sortDirection: 'asc' } });
+  for (const it of r.items || []) if (!it.burnt) { owners[it.id] = it.ownership?.owner || ''; uris[it.id] = (it.content?.json_uri || '').replace('https://arweave.net/', 'ar:'); names[it.id] = it.content?.metadata?.name || ''; order.push(it.id); }
   if ((r.items || []).length < 1000) break;
 }
+// Collection page data (docs/col/minted.json): revealed Beanies only, in mint order. Boxes that are not
+// revealed yet have a placeholder name, match nothing and stay out (no art or traits of unminted Beanies).
+try {
+  const byName = {};
+  for (const f of fs.readdirSync('docs/n')) if (f.endsWith('.json')) {
+    const m = JSON.parse(fs.readFileSync('docs/n/' + f, 'utf8')), at = (k) => (m.attributes.find((a) => a.trait_type === k) || {}).value;
+    byName[m.name] = { h: f.slice(0, -5), d: m.x_bitbeanie.beanie_id, n: m.name, e: String(at('Edition')).split(' ')[0], g: at('Tag Generation'), i: at('Tag Icon'), c: at('Tag Condition'), b: at('Background'), r: +at('Rarity Rank') };
+  }
+  const colOut = 'docs/col/minted.json';
+  const prev = fs.existsSync(colOut) ? JSON.parse(fs.readFileSync(colOut, 'utf8')).items || [] : [];
+  const seen = new Set(), items = [];
+  const add = (a) => { if (seen.has(a) || !(a in owners)) return; const x = byName[names[a]]; if (!x) return; seen.add(a); items.push({ a, o: owners[a], ...x }); };
+  prev.forEach((p) => add(p.a)); // keep the order already published, newer mints go to the end
+  order.forEach(add);
+  const body = JSON.stringify(items);
+  if (body !== JSON.stringify(prev)) { fs.writeFileSync(colOut, JSON.stringify({ updated: new Date().toISOString(), items }) + '\n'); console.log('COLLECTION', items.length, 'revealed'); }
+} catch (e) { console.log('collection index failed:', e.message); }
 const assets = Object.keys(owners).sort();
 const own = Object.fromEntries(assets.map((a) => [a, owners[a]]));
 const uri = Object.fromEntries(assets.map((a) => [a, uris[a]]));

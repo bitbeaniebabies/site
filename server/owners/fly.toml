@@ -1,0 +1,24 @@
+# Owner settings for the Collection page. Deployed by .github/workflows/fly-owners.yml
+app = "bitbeanies-owners"
+primary_region = "ams"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  DATA_FILE = "/data/profiles.json"
+
+[[mounts]]
+  source = "owners_data"
+  destination = "/data"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"

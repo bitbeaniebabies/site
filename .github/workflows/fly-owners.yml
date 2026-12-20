@@ -1,0 +1,29 @@
+name: Deploy owner settings server (Fly.io)
+# Collection page owner settings (server/owners). Needs repo secrets FLY_API_TOKEN (Fly org token)
+# and MAINNET_RPC_URL (Helius, used read-only to check who owns a Beanie). Run by hand.
+on:
+  workflow_dispatch:
+    inputs:
+      check: { description: "Only check the running server (no deploy)", type: boolean, default: false }
+permissions: { contents: read }
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env: { FLY_API_TOKEN: "${{ secrets.FLY_API_TOKEN }}" }
+    defaults: { run: { working-directory: server/owners } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+      - if: ${{ !inputs.check }}
+        env: { RPC: "${{ secrets.MAINNET_RPC_URL }}" }
+        run: |
+          [ -n "$FLY_API_TOKEN" ] || { echo "FLY_API_TOKEN secret is missing"; exit 1; }
+          flyctl apps list
+          flyctl status -a bitbeanies-owners >/dev/null 2>&1 || flyctl apps create bitbeanies-owners --org "$(flyctl orgs list --json | jq -r 'keys[0]')"
+          flyctl volumes list -a bitbeanies-owners | grep -q owners_data || flyctl volumes create owners_data --size 1 --region ams -a bitbeanies-owners --yes
+          echo "$RPC" | grep -q . && flyctl secrets set RPC_URL="$RPC" -a bitbeanies-owners --stage
+          flyctl deploy --remote-only --ha=false -a bitbeanies-owners
+      - run: |
+          sleep 5
+          curl -s -m 30 https://bitbeanies-owners.fly.dev/health; echo
+          curl -s -m 30 -o /dev/null -w "profiles HTTP %{http_code}\n" https://bitbeanies-owners.fly.dev/profiles
