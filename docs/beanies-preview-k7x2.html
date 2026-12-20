@@ -656,12 +656,14 @@ a.wiki:hover{background:rgba(255,210,63,.12);border-style:solid}
 @media(max-width:400px){.snav .logo span{display:none}}
 .why{margin:6px 0 0;font-size:13px;color:#cdb9e6;display:flex;align-items:center;gap:6px;justify-content:flex-end}.tip{position:relative;display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;border:1.5px solid #cdb9e6;font:800 11px/1 Nunito;font-style:italic;cursor:help;outline:none}.tip:hover,.tip:focus{background:#cdb9e6;color:#1d1230}.tip .bub{display:none;position:absolute;right:-8px;bottom:calc(100% + 10px);width:270px;padding:10px 12px;border-radius:10px;background:#0e0818;border:1px solid #4a3368;box-shadow:0 10px 24px rgba(0,0,0,.6);color:#e9defa;font:600 12.5px/1.45 Nunito;font-style:normal;text-align:left;z-index:5}.tip .bub::after{content:"";position:absolute;right:12px;top:100%;border:7px solid transparent;border-top-color:#4a3368}.tip:hover .bub,.tip:focus .bub{display:block}.tip .bub b{color:#ffd23f}
 .nonote{font-size:13px;font-style:italic;opacity:.5}.ohint{margin-top:8px;font-size:12.5px;opacity:.55}
+.snav .mus{font-size:16px;gap:6px}.snav .mus span{font-size:13px}.snav .mus.on{--c:#3a2656;color:var(--gold);border-color:var(--edge)}.snav .mus.on::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--gold);box-shadow:0 0 6px var(--gold);animation:mpulse 1s infinite alternate}@keyframes mpulse{to{opacity:.3}}@media(max-width:860px){.snav .mus span{display:none}.snav .mus{padding:0 11px}}
 </style>
 </head>
 <body class="tB tD">
 <nav class="snav"><div class="wrap">
   <a class="logo" href="/"><img class="heart" src="/heart-logo.png" alt=""><span>bitBeanieBabies</span></a>
   <div class="links"><a href="/#lore">The lore</a><a href="#" data-nav="col" aria-current="page">The Beanies</a><a href="/rarity">Rarity</a><a class="mm" href="/tributes">Tributes</a><a class="mm" href="/board">Beanie Board</a><details class="more"><summary>More<svg viewBox="0 0 10 6" width="10" height="6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2"/></svg></summary><div class="mdrop"><a href="/tributes">Tributes</a><a href="/board">Beanie Board</a></div></details><a class="findl" href="/holders">Find My Beanies</a></div>
+  <button class="nbtn sm alt mus" id="mus" aria-pressed="false" title="Music off (click to play)">♪<span>Music off</span></button>
   <button class="nbtn sm alt" id="wbtn">Connect wallet</button>
   <a class="nbtn sm" href="/mint">Mint now</a>
   <nav class="crumbs" id="crumbs" hidden></nav><div hidden><div class="stat"><div><b id="sF">0</b><span>Beanies found</span></div><div><b id="sM">0</b><span>Minted</span></div></div></div>
@@ -1030,5 +1032,47 @@ function viewHero(d,i){
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#back')&&!e.target.matches('input')){$('#back').click();return}if(!/^#b--.+--\d+$/.test(location.hash))return;if(e.key==='ArrowLeft')$('#prev')?.click();if(e.key==='ArrowRight')$('#next')?.click();if(e.key==='Escape')location.hash=location.hash.replace(/--\d+$/,'')});
 </script>
 <script>document.addEventListener("click",function(e){document.querySelectorAll("details.more[open]").forEach(function(d){if(!d.contains(e.target))d.open=false})})</script>
+<script>
+/* ---- music: our original chiptune (same as the teaser videos), made in the browser and looped. Off by default. ---- */
+const MUSIC=(()=>{let ctx,src,gain,buf,on=false;
+  function build(SR){const BPM=132,BEAT=60/BPM,NOTE={C:0,'C#':1,D:2,'D#':3,E:4,F:5,'F#':6,G:7,'G#':8,A:9,'A#':10,B:11};
+    const hz=n=>{const o=+n.slice(-1),k=n.slice(0,-1);return 440*2**((NOTE[k]+12*(o+1)-69)/12)};
+    const BARS=20,L=Math.round(BARS*4*BEAT*SR),out=new Float32Array(L);
+    const put=(f,at,len)=>{const i0=Math.round(at*SR);for(let j=0;j<len;j++){out[(i0+j)%L]+=f(j/SR)}};
+    const sq=(fq,dur,duty,vol)=>(t)=>((t*fq)%1<duty?1:-1)*Math.min(1,t/.005)*Math.exp(-t*2.2)*Math.min(1,(dur-t)/.02)*vol;
+    const tri=(fq,dur,vol)=>(t)=>Math.round((2*Math.abs(2*((t*fq)%1)-1)-1)*8)/8*Math.min(1,(dur-t)/.02)*vol;
+    let seed=1;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+    const noiseTab=Float32Array.from({length:SR},()=>rnd()<.5?-1:1);
+    const noise=(vol,dec)=>(t)=>noiseTab[Math.floor(t*SR/4)%SR]*Math.exp(-t*dec)*vol;
+    const kick=(vol)=>{let ph=0,last=0;return(t)=>{const f=120*Math.exp(-t*25)+45;ph+=f*(t-last);last=t;return Math.sign(Math.sin(2*Math.PI*ph))*Math.exp(-t*18)*vol}};
+    const CH={C:['C','E','G'],Am:['A','C','E'],F:['F','A','C'],G:['G','B','D'],Em:['E','G','B']};
+    const pa=['C','Am','F','G'],pb=['F','G','Em','Am'];
+    const ma=[['E5',.5],['G5',.5],['C6',1],['G5',.5],['E5',.5],['D5',1],['C5',.5],['E5',.5],['A5',1],['G5',.5],['E5',.5],['C5',1],['F5',.5],['A5',.5],['C6',.5],['A5',.5],['G5',1],['F5',1],['D5',.5],['E5',.5],['F5',.5],['G5',.5],['B5',1],['G5',1]];
+    const ma2=ma.slice(0,18).concat([['D5',.5],['G5',.5],['B5',.5],['D6',.5],['C6',2]]);
+    const mb=[['A5',1],['C6',.5],['A5',.5],['F5',1],['C5',1],['B5',1],['D6',.5],['B5',.5],['G5',1],['D5',1],['G5',.5],['B5',.5],['E6',1],['D6',.5],['B5',.5],['G5',1],['E5',.5],['A5',.5],['C6',.5],['E6',.5],['D6',1],['B5',1]];
+    let t0=0;
+    for(const [prog,mel] of [[pa,ma],[pa,ma2],[pb,mb],[pa,ma],[pb,mb]]){
+      prog.forEach((ch,b)=>{const bar=t0+b*4*BEAT,ns=CH[ch];
+        for(let k=0;k<8;k++){const d=BEAT/2*.9;put(tri(hz(ns[0]+(k%2?'3':'2')),d,.35),bar+k*BEAT/2,Math.round(d*SR))}
+        for(let k=0;k<16;k++){const d=BEAT/4*.8;put(sq(hz(ns[k%3]+'4'),d,.125,.045),bar+k*BEAT/4,Math.round(d*SR))}
+        for(let k=0;k<4;k++){if(k%2===0)put(kick(.35),bar+k*BEAT,Math.round(.15*SR));else put(noise(.13,25),bar+k*BEAT,Math.round(.12*SR));put(noise(.05,120),bar+k*BEAT+BEAT/2,Math.round(.03*SR))}});
+      let t=t0;for(const [n,bt] of mel){const d=bt*BEAT*.92;put(sq(hz(n),d,.25,.13),t,Math.round(d*SR));put(sq(hz(n)*1.003,d,.5,.04),t+.012,Math.round(d*SR));t+=bt*BEAT}
+      t0+=prog.length*4*BEAT}
+    let mx=0;for(const v of out)mx=Math.max(mx,Math.abs(v));for(let i=0;i<L;i++)out[i]*=.85/mx;
+    return out}
+  function start(){if(!ctx){const AC=window.AudioContext||window.webkitAudioContext;ctx=new AC();gain=ctx.createGain();gain.gain.value=.35;gain.connect(ctx.destination);
+      const d=build(ctx.sampleRate);buf=ctx.createBuffer(1,d.length,ctx.sampleRate);buf.getChannelData(0).set(d)}
+    ctx.resume();src=ctx.createBufferSource();src.buffer=buf;src.loop=true;src.connect(gain);
+    gain.gain.cancelScheduledValues(ctx.currentTime);gain.gain.setValueAtTime(0,ctx.currentTime);gain.gain.linearRampToValueAtTime(.35,ctx.currentTime+.6);src.start()}
+  function stop(){if(src){try{src.stop()}catch(e){}src.disconnect();src=null}}
+  function paint(){const b=document.getElementById('mus');if(!b)return;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.title=on?'Music on (click to mute)':'Music off (click to play)';b.innerHTML=on?'♪<span>Music on</span>':'♪<span>Music off</span>'}
+  function set(v){on=v;try{localStorage.setItem('bbMusic',on?'1':'0')}catch(e){}on?start():stop();paint()}
+  document.addEventListener('click',e=>{if(e.target.closest('#mus'))set(!on)});
+  // remembered "on": browsers only allow sound after a click, so it starts on the first click anywhere
+  let want=false;try{want=localStorage.getItem('bbMusic')==='1'}catch(e){}
+  if(want){const go=e=>{if(e.target.closest&&e.target.closest('#mus'))return;removeEventListener('pointerdown',go,true);if(!on)set(true)};addEventListener('pointerdown',go,true)}
+  document.addEventListener('visibilitychange',()=>{if(!ctx)return;document.hidden?ctx.suspend():on&&ctx.resume()});
+  return {paint,set}})();
+</script>
 </body>
 </html>
