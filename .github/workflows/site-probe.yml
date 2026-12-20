@@ -31,7 +31,8 @@ jobs:
               await p.setViewport({ width: w, height: h, isMobile: m, deviceScaleFactor: 1 });
               await new Promise((r) => setTimeout(r, 3000));
               const el = await p.$('#recent');
-              await el.scrollIntoView(); await new Promise((r) => setTimeout(r, 4000));
+              if (el) await el.scrollIntoView(); await new Promise((r) => setTimeout(r, 4000));
+              console.log('TEXT', (await p.evaluate(() => document.body.innerText)).replace(/\s+/g, ' ').slice(0, 600));
               const buf = await p.screenshot({ type: 'jpeg', quality: 45 });
               console.log('SHOT' + w + ' ' + buf.toString('base64'));
             }
