@@ -655,19 +655,19 @@ a.wiki:hover{background:rgba(255,210,63,.12);border-style:solid}
 @media(max-width:400px){.snav .logo span{display:none}}
 .why{margin:6px 0 0;font-size:13px;color:#cdb9e6;display:flex;align-items:center;gap:6px;justify-content:flex-end}.tip{position:relative;display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;border:1.5px solid #cdb9e6;font:800 11px/1 Nunito;font-style:italic;cursor:help;outline:none}.tip:hover,.tip:focus{background:#cdb9e6;color:#1d1230}.tip .bub{display:none;position:absolute;right:-8px;bottom:calc(100% + 10px);width:270px;padding:10px 12px;border-radius:10px;background:#0e0818;border:1px solid #4a3368;box-shadow:0 10px 24px rgba(0,0,0,.6);color:#e9defa;font:600 12.5px/1.45 Nunito;font-style:normal;text-align:left;z-index:5}.tip .bub::after{content:"";position:absolute;right:12px;top:100%;border:7px solid transparent;border-top-color:#4a3368}.tip:hover .bub,.tip:focus .bub{display:block}.tip .bub b{color:#ffd23f}
 .nonote{font-size:13px;font-style:italic;opacity:.5}.ohint{margin-top:8px;font-size:12.5px;opacity:.55}
-.mus{position:fixed;right:18px;bottom:18px;z-index:50;display:inline-flex;align-items:center;gap:7px;padding:9px 14px;border-radius:999px;border:1px solid #4a3368;background:rgba(29,18,48,.92);backdrop-filter:blur(6px);color:#cdb9e6;font:800 16px Nunito,sans-serif;cursor:pointer;box-shadow:0 8px 22px rgba(0,0,0,.5);transition:border-color .2s,color .2s,transform .2s}.mus span{font-size:13px}.mus:hover{border-color:var(--gold);color:#fff;transform:translateY(-2px)}.mus.on{color:var(--gold);border-color:#6b4c2a}.mus.on::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--gold);box-shadow:0 0 6px var(--gold);animation:mpulse 1s infinite alternate}@keyframes mpulse{to{opacity:.3}}@media(max-width:640px){.mus{right:12px;bottom:12px;padding:8px 12px}.mus span{display:none}}
+.snav .mus{font-size:16px;gap:6px}.snav .mus span{font-size:13px}.snav .mus.on{--c:#3a2656;color:var(--gold);border-color:var(--edge)}.snav .mus.on::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--gold);box-shadow:0 0 6px var(--gold);animation:mpulse 1s infinite alternate}@keyframes mpulse{to{opacity:.3}}@media(max-width:860px){.snav .mus span{display:none}.snav .mus{padding:0 11px}}
 </style>
 </head>
 <body class="tB tD">
 <nav class="snav"><div class="wrap">
   <a class="logo" href="/"><img class="heart" src="/heart-logo.png" alt=""><span>bitBeanieBabies</span></a>
   <div class="links"><a href="/#lore">The lore</a><a href="#" data-nav="col" aria-current="page">The Beanies</a><a href="/rarity">Rarity</a><a class="mm" href="/tributes">Tributes</a><a class="mm" href="/board">Beanie Board</a><details class="more"><summary>More<svg viewBox="0 0 10 6" width="10" height="6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2"/></svg></summary><div class="mdrop"><a href="/tributes">Tributes</a><a href="/board">Beanie Board</a></div></details><a class="findl" href="/holders">Find My Beanies</a></div>
+  <button class="nbtn sm alt mus" id="mus" aria-pressed="false" title="Music off (click to play)">♪<span>Music off</span></button>
   <button class="nbtn sm alt" id="wbtn">Connect wallet</button>
   <a class="nbtn sm" href="/mint">Mint now</a>
   <nav class="crumbs" id="crumbs" hidden></nav><div hidden><div class="stat"><div><b id="sF">0</b><span>Beanies found</span></div><div><b id="sM">0</b><span>Minted</span></div></div></div>
 </div></nav>
 <main id="app"></main>
-<button class="mus" id="mus" aria-pressed="false" title="Music off (click to play)">♪<span>Music off</span></button>
 <script>
 const TC={Grail:'#e4313b',Rare:'#8a4dff',Uncommon:'#1f9e72',Common:'#8d7aa8'};
 const TIERS=['Grail','Rare','Uncommon','Common'];
