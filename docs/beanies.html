@@ -718,7 +718,7 @@ function rankMap(){const R=new Array(2011).fill(null);D.designs.forEach(d=>d.min
 function viewBoard(hl,did){heroOf=null;if(hl||did){LBT="All";LBMINE=false}const DD=did&&D.designs.find(x=>x.id===did);crumbs([['Leaderboard','#lb']]);if(!hl)scrollTo(0,0);
   const R=rankMap(),n=R.filter(Boolean).length;
   let t='';for(let r=1;r<=2010;r++){const x=R[r];t+=x?`<i class="m" data-r="${r}" data-t="${x.d.t}" style="--c:${TC[x.d.t]};background-image:url(${im('v/'+x.m.file)})"></i>`:`<i data-r="${r}"></i>`}
-  $('#app').innerHTML=`<div class="view lbv"><div class="lbhead"><div><h1 class="lbt">Leaderboard</h1><p class="lbs">Every bitBeanie on one board, rank #1 top left to #2,010 bottom right. <b>${n}</b> revealed, <b>${2010-n}</b> still in the box.</p></div>
+  $('#app').innerHTML=`<div class="view lbv"><button class="backlink" id="back" onclick="location.hash=''"><b>‹</b>All Beanies</button><div class="lbhead"><div><h1 class="lbt">Leaderboard</h1><p class="lbs">Every bitBeanie on one board, rank #1 top left to #2,010 bottom right. <b>${n}</b> revealed, <b>${2010-n}</b> still in the box.</p></div>
     <div class="lbc"><div class="chips">${['All',...TIERS].map(x=>`<button class="chip ${x===LBT?'on':''}" data-lt="${x}">${x}</button>`).join('')}</div>
     <form id="lbj" class="lbj"><input id="lbr" inputmode="numeric" placeholder="Jump to rank #"><button>Go</button></form>
     <button class="chip mineb ${LBMINE?'on':''}" id="lbm">Show my Beanies</button></div></div>${DD?`<div class="lbdes">Showing where the ${DD.minted.length} minted ${esc(DD.n)} copies sit. The other ${DD.supply-DD.minted.length} are still in the box, so their ranks stay hidden. <a href="#lb">Show all ×</a></div>`:''}
