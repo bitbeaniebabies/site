@@ -36,6 +36,7 @@ function verify(msg, sigB58, walletB58) {
 }
 
 // settings allowed (same lists as the page)
+const NOTES = ['never selling', 'diamond paws', 'my first mint', 'gift for my kid', '90s kid forever', 'open to offers']; // same list as the page
 const NS = ['pixel', 'clean', 'sticker', 'neon'], STAGE = ['', 'gold', 'pink', 'blue', 'green', 'red', 'violet'];
 const FLOOR = ['', 'glow', 'tiles', 'rug', 'none'], PARTS = ['', 'sparks', 'hearts', 'coins', 'stars', 'none'], SALE = ['', 'none', 'sale'];
 function clean(s) {
@@ -44,7 +45,7 @@ function clean(s) {
   const x = String(s.x ?? '').replace(/^@/, '');
   if (x && !/^[A-Za-z0-9_]{1,15}$/.test(x)) throw new Error('bad X handle');
   const note = String(s.note ?? '').replace(/[\u0000-\u001f\u007f<>]/g, '').trim();
-  if ([...note].length > 40) throw new Error('note too long');
+  if (note && !NOTES.includes(note)) throw new Error('pick a note from the list');
   return { x, note, ns: pick(s.ns || 'pixel', NS), stage: pick(s.stage, STAGE), floor: pick(s.floor, FLOOR), parts: pick(s.parts, PARTS), sale: pick(s.sale, SALE) };
 }
 // keep the exact key order: the page signs the same string
