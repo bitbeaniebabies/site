@@ -452,11 +452,11 @@ function renderTeaser() {
   fill();
   let rw; window.addEventListener('resize', () => { clearTimeout(rw); rw = setTimeout(fill, 200); });
   const tiers = ['Grail', 'Rare', 'Uncommon', 'Common'];
-  $('tiers').innerHTML = tiers.map((t) => {
+  if ($('tiers')) $('tiers').innerHTML = tiers.map((t) => {
     const n = site.tiers[t], pct = (100 * n / site.total);
     return `<div class="tt"><span class="tier" style="background:${TIER_COL[t]}">${t}</span><b>${pct.toFixed(1)}%</b><span>${n.toLocaleString()} exist</span><div class="ob"><i style="width:${Math.max(pct, 2)}%;background:${TIER_COL[t]}"></i></div></div>`;
   }).join('') + `<div class="tt one"><span class="tier" style="background:#c99a00;color:#1b0f00">1 of 1</span><b>0.05%</b><span>One Ultimate Beanie hides in the box. Nobody knows which one until it's minted.</span><div class="q">?</div></div>`;
-  $('examples').innerHTML = [0, 1, 3, 4, 7, 11].map((i) => card({ ...T[i], x_bitbeanie: { beanie_id: T[i].beanie, rarity_rank: T[i].rank } }, T[i].img)).join('');
+  if ($('examples')) $('examples').innerHTML = [0, 1, 3, 4, 7, 11].map((i) => card({ ...T[i], x_bitbeanie: { beanie_id: T[i].beanie, rarity_rank: T[i].rank } }, T[i].img)).join('');
 }
 function setupTabs() {
   const tabs = [['tabW', 'paneW'], ['tabS', 'paneS']];

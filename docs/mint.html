@@ -304,7 +304,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 <body>
 <nav><div class="wrap">
   <a class="logo" href="/"><img class="heart" src="heart-logo.png" alt=""><span>bitBeanieBabies</span></a>
-  <div class="links"><a href="/#lore">The lore</a><a href="/#beanies">The Beanies</a><a href="/rarity">Rarity</a><a class="mm" href="/tributes">Tributes</a><a class="mm" href="/board">Beanie Board</a><details class="more"><summary>More<svg viewBox="0 0 10 6" width="10" height="6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2"/></svg></summary><div class="mdrop"><a href="/tributes">Tributes</a><a href="/board">Beanie Board</a></div></details><a class="findl" href="/holders">Find My Beanies</a></div>
+  <div class="links"><a href="/#lore">The lore</a><a href="/beanies">The Beanies</a><a href="/rarity">Rarity</a><a class="mm" href="/tributes">Tributes</a><a class="mm" href="/board">Beanie Board</a><details class="more"><summary>More<svg viewBox="0 0 10 6" width="10" height="6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2"/></svg></summary><div class="mdrop"><a href="/tributes">Tributes</a><a href="/board">Beanie Board</a></div></details><a class="findl" href="/holders">Find My Beanies</a></div>
   <button class="btn sm alt" id="walletBtn" hidden>Connect wallet</button>
   <a class="btn sm alt findb" href="/holders">Find My Beanies</a>
   <a class="btn sm" href="#mint">Mint now</a>
@@ -365,7 +365,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 /* header wallet button: hidden until a wallet is connected (connect happens in the mint card), then shows wallet + address */
 (()=>{const b=document.getElementById('walletBtn');if(!b)return;const f=()=>{b.hidden=b.textContent.trim()==='Connect wallet'};new MutationObserver(f).observe(b,{childList:true,characterData:true,subtree:true});f()})();
 </script>
-<script src="app.js?v=46"></script>
+<script src="app.js?v=47"></script>
 <script>document.addEventListener("click",function(e){document.querySelectorAll("details.more[open]").forEach(function(d){if(!d.contains(e.target))d.open=false})})</script>
 </body>
 </html>
