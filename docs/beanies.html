@@ -653,6 +653,7 @@ a.wiki:hover{background:rgba(255,210,63,.12);border-style:solid}
  .snav .nbtn small{display:none}
 }
 @media(max-width:400px){.snav .logo span{display:none}}
+.why{margin:4px 0 2px;font-size:13px;line-height:1.45;background:#1d1230;border:1px solid #3a2656;border-radius:10px;padding:8px 12px}.why summary{cursor:pointer;font-weight:800;color:#cdb9e6;list-style:none}.why summary::-webkit-details-marker{display:none}.why summary::after{content:" ›";opacity:.6}.why[open] summary::after{content:" ⌄"}.why p{margin:6px 0 0;color:#cdb9e6;opacity:.9}
 </style>
 </head>
 <body class="tB tD">
@@ -928,7 +929,7 @@ document.addEventListener('click',e=>{
   let ov=$('#oed');if(!ov){ov=document.createElement('div');ov.id='oed';document.body.appendChild(ov)}
   ov.innerHTML=`<div class="oedbg"></div><form class="oedp" id="oedf">
     <div class="oedh"><h3>Customise your Beanie</h3><button type="button" class="oedx" aria-label="Close">×</button></div>
-    <p class="oedn">Owner confirmed: ${WAL.slice(0,4)}…${WAL.slice(-4)} holds this Beanie. Saving asks your wallet to sign a short message (free, no transaction). If you sell it, your page settings go away.</p>
+    <p class="oedn">Owner confirmed: ${WAL.slice(0,4)}…${WAL.slice(-4)} holds this Beanie. If you sell it, your page settings go away.</p>
     <label>Your X account<div class="pre"><span>@</span><input id="o_x" maxlength="15" placeholder="handle" value="${esc(p.x||'')}"></div></label>
     <div class="xprev" id="o_xp"></div>
     <label>Owner's note <small>(max 40)</small><input id="o_note" maxlength="40" placeholder="e.g. never selling" value="${esc(p.note||'')}"></label>
@@ -938,7 +939,7 @@ document.addEventListener('click',e=>{
     <div class="lab">Floating particles<div class="seg">${Object.entries(PARTS).map(([k,l])=>`<button type="button" data-pt="${k}" class="${(p.parts||'sparks')===k?'on':''}">${l}</button>`).join('')}</div></div>
     <div class="lab">Spotlight colour<div class="sw">${['',...Object.keys(STAGES)].map(k=>`<button type="button" data-s="${k}" class="${(p.stage||'')===k?'on':''}" style="background:${k?STAGES[k]:'#3a2656'}" title="${k||'Tier colour'}">${k?'':'–'}</button>`).join('')}</div></div>
     <div class="lab">Sale sign<div class="seg">${[['','No sign'],...Object.entries(SALE).map(([k,v])=>[k,v[0]])].map(([k,l])=>`<button type="button" data-sale="${k}" class="${(p.sale||'')===k?'on':''}">${l}</button>`).join('')}</div></div>
-    <p class="wmsg" id="o_msg"></p><div class="oedf"><button type="button" class="btn g" id="o_reset">Reset</button><button class="btn" type="submit" id="o_save">Save</button></div></form>`;
+    <details class="why"><summary>🔒 Why sign? Is it safe?</summary><p>Signing proves this wallet owns the Beanie, so nobody else can change its page. It is a free message, not a transaction: it can't move SOL or NFTs or approve any spending. Your wallet shows the exact text first, and each signature works once, for 10 minutes.</p></details><p class="wmsg" id="o_msg"></p><div class="oedf"><button type="button" class="btn g" id="o_reset">Reset</button><button class="btn" type="submit" id="o_save">Save</button></div></form>`;
   const close=()=>ov.remove(),cancel=()=>{if(had)PROF[m.asset]=orig;else delete PROF[m.asset];applyStage(m);const info=$('#hinfo');if(info)info.innerHTML=infoHTML(d,m,i);close()};
   ov.querySelector('.oedbg').onclick=cancel;ov.querySelector('.oedx').onclick=cancel;
   ov.querySelectorAll('[data-s]').forEach(x=>x.onclick=()=>{p.stage=x.dataset.s;ov.querySelectorAll('[data-s]').forEach(y=>y.classList.toggle('on',y===x));live()});
