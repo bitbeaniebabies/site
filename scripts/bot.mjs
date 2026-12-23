@@ -5,7 +5,7 @@ import { mintV1, fetchCandyMachine } from '@metaplex-foundation/mpl-core-candy-m
 import { setComputeUnitLimit, addMemo } from '@metaplex-foundation/mpl-toolbox';
 import { Connection, PublicKey } from '@solana/web3.js';
 import { makeUmi, readConfig, RPC, sleep, rpcOptions } from './common.mjs';
-import { analyze, syncHistory, MEMO_PREFIX, LAMPORTS } from '../lib/ledger.mjs';
+import { analyze, syncHistory, MEMO_PREFIX, LAMPORTS, getParsedTxAny } from '../lib/ledger.mjs';
 import { update, transfer, fetchAssetV1, fetchAssetsByCollection } from '@metaplex-foundation/mpl-core';
 import { revealList, revealSeed, mintNumberFromName } from './reveal.mjs';
 import { syncGuard, burnCollected } from './beanie.mjs';
@@ -74,7 +74,7 @@ async function buyerOf(assetPk) {
   const sigs = await conn.getSignaturesForAddress(new PublicKey(assetPk), { limit: 1000 }, 'confirmed');
   const first = sigs.filter((x) => !x.err).pop();
   if (!first) return null;
-  const tx = await conn.getParsedTransaction(first.signature, { maxSupportedTransactionVersion: 0, commitment: 'confirmed' });
+  const tx = await getParsedTxAny(conn, first.signature).catch(() => null);
   const b = tx ? buyerFromTx(tx) : null;
   if (b) intended.set(assetPk, b);
   return b;
@@ -108,6 +108,7 @@ async function revealAsset(asset) {
 // arweave.net link. Wallets re-read the info when the link changes, so they pick up the real picture.
 const fastPending = new Map(); // asset -> current fast uri
 let lastFinal = 0;
+let lastFullSweep = Date.now(); // safety net: re-check every Beanie for sealed / undelivered every 5 min
 async function finalizeLinks() {
   if (cfg.network !== 'mainnet-beta' || !fastPending.size || Date.now() - lastFinal < 30_000) return;
   lastFinal = Date.now();
@@ -138,7 +139,12 @@ async function revealNew() {
   const sigs = await conn.getSignaturesForAddress(collectionPk, { limit: 100 }, 'confirmed');
   const fresh = sigs.filter((s) => !s.err && !seenSigs.has(s.signature)).reverse();
   for (const s of fresh) {
-    const tx = await conn.getParsedTransaction(s.signature, { maxSupportedTransactionVersion: 0, commitment: 'confirmed' });
+    let tx;
+    try { tx = await getParsedTxAny(conn, s.signature); }
+    catch (e) {
+      // never let one unreadable tx stop all reveals: skip it, the regular full sweep picks up its Beanie
+      console.log('skip unreadable tx', s.signature.slice(0, 12), e.message?.slice(0, 80)); seenSigs.add(s.signature); continue;
+    }
     if (!tx) continue; // try again next round
     const keys = tx.transaction.message.accountKeys;
     const payer = keys[0].pubkey.toString();
@@ -195,6 +201,7 @@ if (hidden && (await conn.getBalance(deposit)) < 0.003 * LAMPORTS) {
 if (hidden) { try { await revealSweepAll(); } catch (e) { console.log('sweep failed', e.message?.slice(0, 160)); } }
 while (Date.now() < until) {
   if (hidden) { try { await revealNew(); } catch (e) { console.log('reveal loop error', e.message?.slice(0, 160)); } }
+  if (hidden && Date.now() - lastFullSweep > 5 * 60_000) { lastFullSweep = Date.now(); try { await revealSweepAll(); } catch (e) { console.log('sweep failed', e.message?.slice(0, 160)); } }
   try {
     const { txs, complete } = await syncHistory(conn, deposit, cache, { max: 100000 });
     if (!complete) { console.log('history incomplete, waiting'); await sleep(8000); continue; }
