@@ -1,42 +1,37 @@
 name: Probe live site in Chrome (read-only)
-on:
-  workflow_dispatch:
-    inputs: { page: { description: "page", required: false, default: "mint.html" } }
+on: workflow_dispatch
 permissions: { contents: read }
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 8
     steps:
+      - run: |
+          for i in Z4uut7u_4uAZjZkcM8mTh8ZvmVmgL-yraYqs2kpq5A8 SZMIsvdYarQkA-BBK-_K9BWORMf6zv_xZys6z-gy7bQ; do for h in arweave.net turbo-gateway.com; do
+            curl -sL -m 25 -o j -w "META $h %{http_code}\n" https://$h/$i; IMG=$(grep -o '"image":"[^"]*"' j | cut -d'"' -f4); echo "IMG $IMG"
+            [ -n "$IMG" ] && curl -sL -m 25 -o p -w "PIC %{http_code} %{content_type} %{size_download}\n" "$IMG"
+          done; done || true
       - run: npm i puppeteer@23 --silent
       - run: |
           cat > p.cjs <<'JS'
           const puppeteer = require('puppeteer');
           (async () => {
             const b = await puppeteer.launch({ args: ['--no-sandbox'] });
-            const p = await b.newPage();
-            const t0 = Date.now(); const T = () => ((Date.now() - t0) / 1000).toFixed(1) + 's';
-            p.on('console', (m) => console.log(T(), 'console', m.type(), m.text().slice(0, 300)));
-            p.on('pageerror', (e) => console.log(T(), 'pageerror', e.message.slice(0, 300)));
-            p.on('requestfailed', (r) => console.log(T(), 'reqfail', r.url().slice(0, 120), r.failure()?.errorText));
-            p.on('response', (r) => { if (r.status() >= 400 || /publicnode|solana|arweave|turbo/.test(r.url())) console.log(T(), 'resp', r.status(), r.request().method(), r.url().slice(0, 120)); });
-            await p.goto('https://bitbeaniebabies.com/' + process.env.PAGE + '?probe=' + Date.now(), { waitUntil: 'domcontentloaded' });
-            for (const s of [10, 25, 45, 70]) {
-              await p.evaluate(() => document.getElementById('recent')?.scrollIntoView()); await p.evaluate(() => document.querySelectorAll('#recent img').forEach((i) => i.loading = 'eager'));
-              await new Promise((r) => setTimeout(r, (s - (Date.now() - t0) / 1000) * 1000));
-              const st = await p.evaluate(() => ({ recent: (document.getElementById('recent')?.innerText || '').slice(0, 300), feed: (document.getElementById('feed')?.innerText || '').slice(0, 200), btn: document.getElementById('mintBtn')?.textContent, imgs: [...document.querySelectorAll('#recent img')].map((i) => i.src.slice(0,90) + ' w=' + i.naturalWidth + ' c=' + i.complete), v: [...document.scripts].map((x) => x.src).join(' ') }));
-              console.log(T(), 'STATE', JSON.stringify(st));
-            }
-            for (const [w,h,m] of [[1280,900,false],[390,844,true]]) {
-              await p.setViewport({ width: w, height: h, isMobile: m, deviceScaleFactor: 1 });
-              await new Promise((r) => setTimeout(r, 3000));
-              const el = await p.$('#recent');
-              if (el) await el.scrollIntoView(); await new Promise((r) => setTimeout(r, 4000));
-              console.log('TEXT', (await p.evaluate(() => document.body.innerText)).replace(/\s+/g, ' ').slice(0, 600));
-              const buf = await p.screenshot({ type: 'jpeg', quality: 45 });
-              console.log('SHOT' + w + ' ' + buf.toString('base64'));
+            // the signature is a placeholder, so the network must refuse it: nothing can be minted or spent
+            for (const [n, pk, btn, m] of [['pc SOL', '6RrPRane81JMD8gn7VHyNwMaoDbq51HNxNVaS9XeNgCS', '#mintBtn', false], ['phone BEANIE', '31REeNCQuKbAHhU6Vu32zgtHnfyT9L8V6y1fvShXyA8o', '#beanBtn', true]]) {
+              const p = await b.newPage(); await p.setViewport(m ? { width: 390, height: 844, isMobile: true } : { width: 1280, height: 900 });
+              p.on('pageerror', (e) => console.log(n, 'pageerror', e.message.slice(0, 200)));
+              p.on('response', async (r) => { const q = r.request(); if (/publicnode|mainnet-beta/.test(r.url()) && q.method() === 'POST') { const d = q.postData() || ''; const me = (d.match(/"method":"(\w+)"/) || [])[1]; if (r.status() >= 400 || me === 'sendTransaction') console.log(n, 'RPC', me, r.status(), r.url().slice(0, 45), (await r.text().catch(() => '')).slice(0, 220)); } });
+              await p.evaluateOnNewDocument((pk) => { window.phantom = { solana: { isPhantom: true, connect: async () => ({ publicKey: { toString: () => pk } }), signTransaction: async (t) => t, signAllTransactions: async (t) => t, signMessage: async () => ({ signature: new Uint8Array(64) }), on() {} } }; }, pk);
+              await p.goto('https://bitbeaniebabies.com/mint.html?probe=' + Date.now(), { waitUntil: 'domcontentloaded' });
+              await p.waitForFunction((x) => !document.querySelector(x).disabled, { timeout: 30000 }, btn).catch(() => console.log(n, 'button stayed disabled'));
+              await p.evaluate((x) => document.querySelector(x).click(), btn); await new Promise((r) => setTimeout(r, 500));
+              await p.evaluate(() => document.querySelector('#wmList button[data-i="0"]').click()); await new Promise((r) => setTimeout(r, 4000));
+              console.log(n, 'BUTTON', await p.$eval(btn, (e) => e.textContent), '|', await p.$eval('#bal', (e) => e.textContent));
+              await p.evaluate((x) => document.querySelector(x).click(), btn); await new Promise((r) => setTimeout(r, 12000));
+              console.log(n, 'STATUS', await p.$eval('#status', (e) => e.textContent.slice(0, 200))); await p.close();
             }
             await b.close();
           })();
           JS
-          PAGE="${{ inputs.page }}" node p.cjs
+          node p.cjs
