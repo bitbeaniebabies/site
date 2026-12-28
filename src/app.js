@@ -10,7 +10,7 @@ import { mplCore, fetchAssetV1 } from '@metaplex-foundation/mpl-core';
 import { setComputeUnitLimit, setComputeUnitPrice, addMemo, transferSol, createAccount } from '@metaplex-foundation/mpl-toolbox';
 import { Connection, PublicKey, LAMPORTS_PER_SOL } from '@solana/web3.js';
 import QRCode from 'qrcode';
-import { analyze, syncHistory } from '../lib/ledger.mjs';
+import { analyze, syncHistory, MEMO_PREFIX } from '../lib/ledger.mjs';
 
 // free browser RPCs, tried in order; some networks block one or the other, so the first that answers wins
 const RPCS = ['https://solana-rpc.publicnode.com', 'https://api.mainnet-beta.solana.com'];
@@ -347,6 +347,19 @@ if (location.hash.startsWith('#revealtest=')) {
   };
 }
 
+/* ---------- saved history ---------- */
+// Free RPCs forget transactions after a day or two. docs/history.json (refreshed every few minutes by
+// scripts/mint-history.mjs) has the older mints and payments; the RPC only adds what is newer.
+let historyLoad = null;
+const loadHistory = () => historyLoad ||= fetch('history.json?t=' + Math.floor(Date.now() / 60000), { cache: 'no-store' }).then((r) => r.json()).catch(() => { historyLoad = null; return { mints: [], ledger: [] }; });
+// back to the shape of a parsed transaction, so lib/ledger.mjs reads saved and live ones the same way
+function savedTx(r) {
+  const keys = r.b ? [{ pubkey: cfg.deposit, signer: true }, { pubkey: r.a, signer: true }] : [{ pubkey: r.p[0][0], signer: true }];
+  const instructions = (r.p || []).map(([source, lamports]) => ({ program: 'system', parsed: { type: 'transfer', info: { source, destination: cfg.deposit, lamports } } }));
+  if (r.b) instructions.push({ program: 'spl-memo', parsed: MEMO_PREFIX + r.b });
+  return { signature: r.s, blockTime: r.t, tx: { transaction: { message: { accountKeys: keys, instructions } }, meta: {} } };
+}
+
 /* ---------- send to mint: QR + live feed ---------- */
 const feedCache = new Map();
 let feedState = null;
@@ -361,7 +374,10 @@ async function setupSend() {
 }
 async function pollFeed() {
   try {
-    const { txs } = await syncHistory(conn, new PublicKey(cfg.deposit), feedCache, { max: 300, cap: 40, concurrency: 1, delay: 350 });
+    for (const r of (await loadHistory()).ledger) if (!feedCache.has(r.s)) feedCache.set(r.s, savedTx(r));
+    let txs;
+    try { ({ txs } = await syncHistory(conn, new PublicKey(cfg.deposit), feedCache, { max: 300, cap: 40, concurrency: 1, delay: 350 })); }
+    catch (e) { if (!feedCache.size) throw e; console.warn('feed', e); txs = [...feedCache.values()]; }
     feedState = analyze(txs, cfg.deposit, { priceLamports: Math.round(cfg.priceSol * LAMPORTS_PER_SOL), exclude: [cfg.treasury] });
     renderFeed();
   } catch (e) { console.warn('feed', e); }
@@ -393,7 +409,11 @@ let recentLimit = 12;
 async function loadRecent() {
   if (!cfg.candyMachine) return;
   try {
-    const sigs = (await conn.getSignaturesForAddress(new PublicKey(cfg.collection), { limit: Math.min(1000, recentLimit * 2 + 10) })).filter((s) => !s.err);
+    const saved = (await loadHistory()).mints;
+    for (const x of saved) recentSeen.set(x.s, { addr: x.a, via: x.v });
+    let sigs = [];
+    try { sigs = (await conn.getSignaturesForAddress(new PublicKey(cfg.collection), { limit: Math.min(1000, recentLimit * 2 + 10) })).filter((s) => !s.err); }
+    catch (e) { if (!saved.length) throw e; console.warn('recent', e); }
     const assets = [];
     // fetch unknown transactions in parallel instead of one by one with pauses (was ~40 s)
     const todo = sigs.filter((s) => !recentSeen.has(s.signature));
@@ -414,7 +434,9 @@ async function loadRecent() {
         if (asset) recentSeen.set(s.signature, { addr: asset.pubkey.toString(), via: fee === cfg.deposit ? 'send to mint' : 'wallet mint' });
       });
     }
-    for (const s of sigs) {
+    const live = new Set(sigs.map((s) => s.signature));
+    const all = [...sigs, ...saved.filter((x) => !live.has(x.s)).map((x) => ({ signature: x.s, blockTime: x.t }))].sort((a, b) => b.blockTime - a.blockTime);
+    for (const s of all) {
       if (assets.length >= recentLimit) break;
       const v = recentSeen.get(s.signature); if (v) assets.push({ ...v, time: s.blockTime });
     }
