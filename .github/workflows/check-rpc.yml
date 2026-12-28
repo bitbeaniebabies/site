@@ -1,34 +1,15 @@
 name: Check mainnet connection
 on: workflow_dispatch
-permissions: { contents: read }
+permissions: { contents: write }
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     steps:
-      - name: Ask the private connection which network it is on (prints no key)
-        env: { URL: "${{ secrets.MAINNET_RPC_URL }}" }
-        run: |
-          test -n "$URL" || { echo "MAINNET_RPC_URL is empty or missing"; exit 1; }
-          G=$(curl -s -X POST "$URL" -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"getGenesisHash"}' | sed -n 's/.*"result":"\([^"]*\)".*/\1/p')
-          echo "genesis: $G"
-          test "$G" = "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d" && echo "OK: mainnet" || { echo "NOT mainnet or no answer"; exit 1; }
-      - name: Check the 2nd connection MAINNET_RPC_URL_2 (prints no key)
-        env: { URL: "${{ secrets.MAINNET_RPC_URL_2 }}" }
-        run: |
-          test -n "$URL" || { echo "MAINNET_RPC_URL_2 is empty or missing"; exit 1; }
-          echo "$URL" | grep -q '^https://' && echo "URL_2 starts with https://" || echo "URL_2 does not start with https://"
-          G=$(curl -s -X POST "$URL" -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"getGenesisHash"}' | sed -n 's/.*"result":"\([^"]*\)".*/\1/p')
-          echo "URL_2 genesis: $G"
-          test "$G" = "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d" && echo "OK: URL_2 is mainnet" || { echo "URL_2: NOT mainnet or no answer"; exit 1; }
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 20, cache: npm }
-      - run: npm ci --omit=dev
-      - name: Check mainnet keys and seed (prints only public addresses)
-        run: node scripts/check-mainnet.mjs
-        env:
-          MAINNET_RPC_URL: ${{ secrets.MAINNET_RPC_URL }}
-          MAINNET_ADMIN_KEY: ${{ secrets.MAINNET_ADMIN_KEY }}
-          MAINNET_BOT_KEY: ${{ secrets.MAINNET_BOT_KEY }}
-          REVEAL_SEED: ${{ secrets.REVEAL_SEED }}
+      - name: First fill of docs/history.json (reads only, commits to this branch)
+        env: { MAINNET_RPC_URL: "${{ secrets.MAINNET_RPC_URL_2 }}", PACE_MS: "120" }
+        run: |
+          node scripts/mint-history.mjs
+          git config user.name bitBeanieBabies; git config user.email noreply@bitbeaniebabies.com
+          git add docs/history.json; git commit -qm "mint history: first fill"; git push -q
